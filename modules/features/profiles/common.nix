@@ -22,7 +22,7 @@
             programs._.starship
             programs._.television
             programs._.yazi
-            security._.sudo
+            security._.run0
         ];
 
         homeManager =
@@ -117,10 +117,10 @@
                         cat = "bat";
                         find = "fd";
                         grep = "rg";
-                        jrn = "sudo journalctl";
+                        jrn = "run0 journalctl";
                         license = getExe pkgs.license-generator;
                         py = "python";
-                        sys = "sudo systemctl";
+                        sys = "run0 --setenv=SYSTEMD_EDITOR systemctl";
                         syu = "systemctl --user";
                         yt = getExe pkgs.yt-dlp;
                     };
