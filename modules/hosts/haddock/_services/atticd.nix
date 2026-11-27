@@ -150,7 +150,10 @@ in
             };
         };
         attic-watch-store = {
-            after = [ "atticd-provision.service" ];
+            after = [
+                "atticd-provision.service"
+                "unbound.service"
+            ];
             requires = [ "atticd-provision.service" ];
         };
     };
