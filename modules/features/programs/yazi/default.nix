@@ -36,7 +36,7 @@
                         plugin.prepend_previewers = [
                             {
                                 mime = "application/{*zip,tar,bzip2,7z*,rar,xz,zstd,java-archive}";
-                                run = ouchExe;
+                                run = "ouch";
                             }
                         ];
                     };
