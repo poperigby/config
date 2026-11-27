@@ -23,12 +23,20 @@ in
                 virtualHosts."auth.haddock.cc".extraConfig = ''
                     reverse_proxy :9091
                 '';
-                # A snippet that can be imported to enable Authelia in front of a service
+                # Snippets that can be imported to enable Authelia in front of a service.
+                # `auth` only accepts the session cookie; `auth-basic` also accepts HTTP Basic credentials.
                 # https://www.authelia.com/integration/proxies/caddy/#subdomain
                 extraConfig = ''
                     (auth) {
                         forward_auth :9091 {
                             uri /api/authz/forward-auth
+                            copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+                        }
+                    }
+
+                    (auth-basic) {
+                        forward_auth :9091 {
+                            uri /api/authz/forward-auth-basic
                             copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
                         }
                     }
@@ -105,7 +113,24 @@ in
                         };
                         webauthn.enable_passkey_login = true;
                         # https://www.authelia.com/integration/proxies/caddy/#implementation
-                        server.endpoints.authz.forward-auth.implementation = "ForwardAuth";
+                        # https://www.authelia.com/configuration/miscellaneous/server-endpoints-authz/
+                        server.endpoints.authz = {
+                            forward-auth = {
+                                implementation = "ForwardAuth";
+                                authn_strategies = [ { name = "CookieSession"; } ];
+                            };
+                            # For clients that can't use the login portal, such as mobile apps.
+                            forward-auth-basic = {
+                                implementation = "ForwardAuth";
+                                authn_strategies = [
+                                    {
+                                        name = "HeaderAuthorization";
+                                        schemes = [ "Basic" ];
+                                    }
+                                    { name = "CookieSession"; }
+                                ];
+                            };
+                        };
                     };
                     settingsFiles = [ config.sops.templates.authelia-oidc-clients.path ];
                     secrets = with config.sops; {
