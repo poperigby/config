@@ -28,6 +28,10 @@
             programs.claude-code = {
                 enable = true;
                 mutableSettings = true;
+                mcpServers.nixos = {
+                    type = "stdio";
+                    command = lib.getExe pkgs.mcp-nixos;
+                };
                 settings = {
                     # The Notification hook below handles desktop notifications.
                     preferredNotifChannel = "notifications_disabled";
