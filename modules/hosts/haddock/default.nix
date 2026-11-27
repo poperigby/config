@@ -18,10 +18,6 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
         vpn-confinement.url = "github:Maroka-chan/VPN-Confinement";
-        nix = {
-            url = "github:NixOS/nix";
-            inputs.nixpkgs.follows = "nixpkgs";
-        };
         piggyback = {
             url = "git+https://codeberg.org/PopeRigby/piggyback.git";
             inputs.nixpkgs.follows = "nixpkgs";
