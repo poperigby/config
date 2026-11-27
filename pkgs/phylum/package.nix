@@ -3,7 +3,7 @@
     buildGoModule,
     fetchgit,
     ffmpeg,
-    flutter,
+    flutter347,
     libreoffice,
     makeFontsConf,
     makeWrapper,
@@ -14,15 +14,15 @@
 }:
 
 let
-    version = "0.9.1";
+    version = "0.11.2";
 
     src = fetchgit {
         url = "https://codeberg.org/shroff/phylum.git";
         rev = "refs/tags/releases/v${version}";
-        hash = "sha256-6HKMEp2jnIpnp40jTwvM9GGt1cjQOqufTDJeqLfzor4=";
+        hash = "sha256-AVXsIqOhCwRVo9oSWA9levXcrs3to4Q2aRWpR+YrVVA=";
     };
 
-    web = flutter.buildFlutterApplication {
+    web = flutter347.buildFlutterApplication {
         pname = "phylum-web";
         inherit version src;
 
@@ -30,17 +30,23 @@ let
         pubspecLock = lib.importJSON ./pubspec.lock.json;
         gitHashes = {
             flutter_typeahead = "sha256-U+363irTeQCt1eBUWI5ac/8rzWA4hRI1Rk6vwWAENLM=";
-            offtheline = "sha256-wuQu/YjUPdWD5qyVQRk4BnU2cs+1Jp2QDIE4RToBbzw=";
+            offtheline = "sha256-bR2tNNoXJYijYMegqlv8c8FXDco1n3vJefV1Xldb0c4=";
         };
-        # These deprecated compatibility packages no longer ship Linux build
-        # files. They are unused by the web target, so retain their Dart source
-        # without applying nixpkgs' native-Linux source builders.
+        # The web target uses sqlite3.wasm rather than a native SQLite library,
+        # so retain these packages' Dart source without applying nixpkgs'
+        # native-Linux source builders.
         customSourceBuilders = {
             sqlcipher_flutter_libs = { src, ... }: src;
+            sqlite3 = { src, ... }: src;
             sqlite3_flutter_libs = { src, ... }: src;
         };
         targetFlutterPlatform = "web";
         flutterBuildFlags = [ "--wasm" ];
+        # Fingerprint asset filenames for cache busting, matching upstream's
+        # release build.
+        postBuild = ''
+            bash dist/web.sh
+        '';
     };
 in
 buildGoModule {
@@ -49,7 +55,7 @@ buildGoModule {
 
     sourceRoot = "${src.name}/server";
     patches = [ ./postgresql-unaccent-wrapper.patch ];
-    vendorHash = "sha256-h5z5AhvFazMNXSYHYI6JkgoEP5yKIi/vUacdCqgdtdw=";
+    vendorHash = "sha256-oOJWu+Lt+KGk+RPb7811f5oJChd362xlskOLDAWZehE=";
 
     nativeBuildInputs = [
         makeWrapper
