@@ -165,6 +165,7 @@
 
                     qt = {
                         enable = true;
+                        platformTheme.name = "xdgdesktopportal";
                         style = {
                             name = "kvantum";
                             package = pkgs.kdePackages.qtstyleplugin-kvantum;
