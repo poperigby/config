@@ -310,6 +310,7 @@
                                     dbeaver-bin
                                     er-patcher
                                     graphite
+                                    local.kcd-mod-manager
                                     prusa-slicer
                                     qbittorrent
                                 ]
