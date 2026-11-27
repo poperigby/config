@@ -10,6 +10,7 @@
 
         homeManager =
             {
+                config,
                 lib,
                 pkgs,
                 ...
@@ -17,27 +18,31 @@
             {
                 home.packages = [ pkgs.gpu-screen-recorder-ui ];
 
-                xdg.autostart = {
-                    enable = true;
-                    entries = [
-                        (lib.local.desktop.filePath' (pkgs.makeDesktopItem {
-                            name = "gpu-screen-recorder-ui";
-                            desktopName = "GPU Screen Recorder";
-                            exec = "${lib.getExe' pkgs.gpu-screen-recorder-ui "gsr-ui"} launch-daemon";
-                            icon = "gpu-screen-recorder";
-                            terminal = false;
-                        }) "gpu-screen-recorder-ui")
-                    ];
-                };
+                # gsr-ui writes this entry when it migrates away from systemd,
+                # which would start a second daemon alongside gsr-ui.service.
+                home.activation.removeGsrUiAutostart = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                    run rm -f "${config.xdg.configHome}/autostart/gpu-screen-recorder-ui.desktop"
+                '';
 
-                xdg.desktopEntries.gpu-screen-recorder = {
-                    name = "GPU Screen Recorder";
-                    noDisplay = true;
+                # gsr-ui think it's acceptable to disable any unit named `gpu-screen-recorder-ui.service` on
+                # startup and replaces it with an XDG autostart entry. Rude. For fuck's sake.
+                systemd.user.services.gsr-ui = {
+                    Unit = {
+                        Description = "GPU Screen Recorder UI daemon";
+                        PartOf = [ "graphical-session.target" ];
+                        After = [ "graphical-session.target" ];
+                    };
+                    Service = {
+                        ExecStart = "${lib.getExe' pkgs.gpu-screen-recorder-ui "gsr-ui"} launch-daemon";
+                        Restart = "on-failure";
+                    };
+                    Install.WantedBy = [ "graphical-session.target" ];
                 };
 
                 xdg.configFile."gpu-screen-recorder/config_ui".text = lib.local.gpuScreenRecorder.renderConfigUi {
                     main = {
                         hotkeys_enable_option = "disable_hotkeys";
+                        show_tray_icon = false;
                         tint_color = "amd";
                         wayland_warning_shown = true;
                     };
