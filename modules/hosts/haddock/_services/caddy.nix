@@ -45,11 +45,14 @@ in
             '';
     };
 
-    # Allow HTTP/S
-    networking.firewall.allowedTCPPorts = [
-        80
-        443
-    ];
+    # Allow HTTP/S, plus HTTP/3 over QUIC
+    networking.firewall = {
+        allowedTCPPorts = [
+            80
+            443
+        ];
+        allowedUDPPorts = [ 443 ];
+    };
 
     # Read secrets into environment variables, that we can then reference with {env.<SECRET_NAME>}
     systemd.services.caddy.serviceConfig.EnvironmentFile = config.sops.templates.caddy-secrets.path;
