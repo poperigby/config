@@ -80,10 +80,7 @@
                                     hide_empty_workspaces = true;
                                     show_workspace_label = false;
                                 };
-                                tray = {
-                                    capsule = true;
-                                    hidden = [ "gpu-screen-recorder-ui" ];
-                                };
+                                tray.capsule = true;
                                 volume.show_label = false;
                             };
                             control_center = {
