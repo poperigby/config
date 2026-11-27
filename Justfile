@@ -36,10 +36,10 @@ sync:
     nh os switch .
 
 flash-nestor disk="/dev/sdc":
-    sudo -v
+    run0 true
     nix build .#images.aarch64-linux.nestor
 
-    sudo dd \
+    run0 dd \
         if=result/sd-image/nixos-image-rpi02-kernel.img \
         of={{disk}} \
         bs=4M \
@@ -48,17 +48,17 @@ flash-nestor disk="/dev/sdc":
 
     sync
 
-    sudo mkdir -p /mnt/sdroot
-    sudo partprobe {{disk}}
-    sudo mount {{disk}}2 /mnt/sdroot
+    run0 mkdir -p /mnt/sdroot
+    run0 partprobe {{disk}}
+    run0 mount {{disk}}2 /mnt/sdroot
 
-    sudo install -D -m 0400 -o root -g root \
+    run0 install -D -m 0400 -o root -g root \
         /var/lib/sops-nix/key.txt \
         /mnt/sdroot/var/lib/sops-nix/key.txt
 
     sync
-    sudo umount /mnt/sdroot
-    sudo rm result/sd-image/nixos-image-rpi02-kernel.img
+    run0 umount /mnt/sdroot
+    run0 rm result/sd-image/nixos-image-rpi02-kernel.img
 
 update-nestor:
     nh os switch .#nestor \
