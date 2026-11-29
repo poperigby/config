@@ -260,6 +260,22 @@
                             center = [ "clock" ];
                             end = [ ];
                         };
+                        control_center = {
+                            hidden_tabs = [
+                                "audio"
+                                "system"
+                                "power"
+                                "network"
+                                "bluetooth"
+                                "notifications"
+                            ];
+                            shortcuts = [
+                                { type = "wifi"; }
+                                { type = "bluetooth"; }
+                                { type = "caffeine"; }
+                                { type = "notification"; }
+                            ];
+                        };
                         # Only the wallpaper on the M27Q while locked
                         lockscreen_widgets.widget."lockscreen-login-box@DP-2" = {
                             type = "login_box";

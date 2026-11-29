@@ -49,10 +49,10 @@
                     programs.noctalia = {
                         enable = true;
                         systemd.enable = true;
-
-                        # Enables NetworkManager, Bluetooth, UPower, and a power profile service.
-                        recommendedServices.enable = true;
                     };
+
+                    # Battery and power device reporting for the shell
+                    services.upower.enable = true;
 
                     services.displayManager.noctalia-greeter.enable = true;
 
