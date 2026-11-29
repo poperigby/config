@@ -1,0 +1,193 @@
+--- a/src/kcd_mod_manager/application/library.py
++++ b/src/kcd_mod_manager/application/library.py
+@@ -132,7 +132,8 @@ class ModLibrary:
+     def load_mods(self, install: GameInstall, settings: AppSettings) -> list[Mod]:
+         mods_dir = install.mods_path
+         mods_dir.mkdir(parents=True, exist_ok=True)
+-        renaming = settings.enable_file_renaming
++        # Mods keep the file and folder names their authors gave them.
++        renaming = False
+         entries = self.order_files.read(mods_dir, settings.mod_order_enabled)
+ 
+         by_id: dict[str, Mod] = {}
+@@ -263,7 +264,8 @@ class ModLibrary:
+         mod_number: int,
+         allow_generated_manifest: bool = False,
+     ) -> InstallResult:
+-        renaming = settings.enable_file_renaming
++        # Mods keep the file and folder names their authors gave them.
++        renaming = False
+         staging = _staging_dir(archive.stem)
+         try:
+             try:
+@@ -339,7 +341,8 @@ class ModLibrary:
+             _cleanup_staging(staging)
+ 
+     def install_folder(self, folder: Path, mods_dir: Path, settings: AppSettings) -> InstallResult:
+-        renaming = settings.enable_file_renaming
++        # Mods keep the file and folder names their authors gave them.
++        renaming = False
+         workshop = is_workshop_path(folder)
+         staging = _staging_dir(folder.name)
+         try:
+@@ -398,7 +401,8 @@ class ModLibrary:
+         """Replace an installed mod with the archive content, keeping its id. Raises on failure."""
+         if mod.path is None:
+             raise ValueError("Mod has no folder")
+-        renaming = settings.enable_file_renaming
++        # Mods keep the file and folder names their authors gave them.
++        renaming = False
+         staging = _staging_dir(mod.path.name)
+         try:
+             extract_archive(archive, staging)
+--- a/src/kcd_mod_manager/application/session.py
++++ b/src/kcd_mod_manager/application/session.py
+@@ -28,7 +28,6 @@ from kcd_mod_manager.domain.models import (
+     ModVersionInfo,
+     UserModData,
+ )
+-from kcd_mod_manager.domain.naming import generate_mod_id, safe_file_name, sanitize_folder_name
+ from kcd_mod_manager.domain.versioning import is_game_version_compatible, is_newer
+ from kcd_mod_manager.infrastructure import manifest_files as mf
+ from kcd_mod_manager.infrastructure.app_paths import AppPaths
+@@ -511,72 +510,11 @@ class ManagerSession:
+ 
+     # ------------------------------------------------------------------ per-mod metadata
+     def rename_display(self, mod: Mod, new_name: str) -> None:
++        # The display name lives only in the manager's user data; the mod's files are left untouched.
+         new_name = new_name.strip()
+-        if mod.is_workshop_mod:
+-            mod.name = new_name
+-            self.user_data.update_entry(mod.id, lambda e: setattr(e, "custom_name", new_name))
+-            return
+-        if mod.path is None:
+-            raise SessionError("The mod folder does not exist or is not specified.")
+-        manifest = mf.find_manifest(mod.path)
+-        fields = {"name": new_name}
+-        if self.settings.enable_file_renaming:
+-            fields["modid"] = mod.id
+-        if manifest is None or not mf.update_manifest_fields(manifest, fields):
+-            raise SessionError("Failed to update the mod manifest. The changes were not applied.")
+         mod.name = new_name
+         self.user_data.update_entry(mod.id, lambda e: setattr(e, "custom_name", new_name))
+ 
+-    def rename_id(self, mod: Mod, new_name: str) -> str:
+-        """Change mod id and folder to match ``new_name``. Returns the new id."""
+-        if not self.settings.enable_file_renaming:
+-            raise SessionError("Enable file renaming first if you want to change mod id and folder.")
+-        self._require_local(mod)
+-        if mod.path is None:
+-            raise SessionError("The mod folder does not exist or is not specified.")
+-        old_id = mod.id
+-        new_id = generate_mod_id(new_name.strip(), True)
+-        new_path = self.mods_dir / sanitize_folder_name(safe_file_name(new_id))
+-        if new_path.exists() and not same_path(new_path, mod.path):
+-            raise SessionError("A mod folder with the new ID already exists. Please choose a different name.")
+-        manifest = mf.find_manifest(mod.path)
+-        if manifest is None or not mf.update_manifest_fields(
+-            manifest, {"name": new_name.strip(), "modid": new_id}
+-        ):
+-            raise SessionError("Failed to update the mod manifest. The changes were not applied.")
+-        if not same_path(new_path, mod.path) or new_path.name != mod.path.name:
+-            try:
+-                mod.path.rename(new_path)
+-            except OSError as exc:
+-                raise SessionError(f"Failed to rename the mod folder: {exc}") from exc
+-        mod.id, mod.path, mod.name = new_id, new_path, new_name.strip()
+-        self._rename_references(old_id, new_id)
+-        self.save_mod_order()
+-        return new_id
+-
+-    def _rename_references(self, old_id: str, new_id: str) -> None:
+-        if old_id == new_id:
+-            return
+-        mods_dir = self.mods_dir
+-
+-        def move_key(data: dict, value_fix: Callable | None = None) -> None:  # type: ignore[type-arg]
+-            if old_id in data:
+-                value = data.pop(old_id)
+-                if value_fix is not None:
+-                    value_fix(value)
+-                data[new_id] = value
+-
+-        ModNotesRepository(mods_dir).update(move_key)
+-        versions = ModVersionsRepository(mods_dir)
+-        if versions.path.exists():
+-            versions.update(move_key)
+-        self.user_data.update(lambda d: move_key(d, lambda e: setattr(e, "mod_id", new_id)))
+-        if self.game is not None:
+-            for profile in self.profile_store.list(self.game):
+-                if prof.rename_mod_id(profile, old_id, new_id):
+-                    self.profile_store.save(self.game, profile)
+-            self.profiles = self.profile_store.list(self.game)
+-
+     def set_note(self, mod: Mod, note: str) -> None:
+         mod.note = note
+         ModNotesRepository(self.mods_dir).update(lambda notes: notes.__setitem__(mod.id, note))
+--- a/src/kcd_mod_manager/application/settings.py
++++ b/src/kcd_mod_manager/application/settings.py
+@@ -42,7 +42,6 @@ class AppSettings:
+     backup_max_count: int = 20
+     backup_on_startup: bool = True
+     mod_order_enabled: bool = True
+-    enable_file_renaming: bool = False
+     allow_workshop_mod_actions: bool = False
+     allow_workshop_actions_warning_shown: bool = False
+     conflict_detector_only_enabled_mods: bool = True
+--- a/src/kcd_mod_manager/infrastructure/legacy_import.py
++++ b/src/kcd_mod_manager/infrastructure/legacy_import.py
+@@ -43,7 +43,6 @@ _NAME_MAP: dict[str, str] = {
+     "BackupMaxCount": "backup_max_count",
+     "BackupOnStartup": "backup_on_startup",
+     "ModOrderEnabled": "mod_order_enabled",
+-    "EnableFileRenaming": "enable_file_renaming",
+     "AllowWorkshopModActions": "allow_workshop_mod_actions",
+     "AllowWorkshopActionsWarningShown": "allow_workshop_actions_warning_shown",
+     "ConflictDetector_OnlyEnabledMods": "conflict_detector_only_enabled_mods",
+--- a/src/kcd_mod_manager/ui/main_window.py
++++ b/src/kcd_mod_manager/ui/main_window.py
+@@ -1503,18 +1503,7 @@ class MainWindow(QMainWindow):
+         name = dialogs.ask_text(self, tr("TitleChangeModName"), tr("EnterModName"), mod.name)
+         if not name or not name.strip() or name.strip() == mod.name:
+             return
+-        rename_id = (
+-            self.settings.enable_file_renaming
+-            and not mod.is_workshop_mod
+-            and dialogs.confirm(self, tr("RenameModIdPrompt"))
+-            and dialogs.confirm(self, tr("RenameModIdConfirmPrompt"))
+-        )
+-        action = (
+-            (lambda: self.session.rename_id(mod, name))
+-            if rename_id
+-            else (lambda: self.session.rename_display(mod, name))
+-        )
+-        if self._guard(action):
++        if self._guard(lambda: self.session.rename_display(mod, name)):
+             self.status(tr("ModNameUpdated", mod.name))
+         self.refresh_view()
+ 
+--- a/src/kcd_mod_manager/ui/settings_dialog.py
++++ b/src/kcd_mod_manager/ui/settings_dialog.py
+@@ -254,13 +254,6 @@ class SettingsDialog(QDialog):
+         self._toggle_row(
+             layout, "mod_order_enabled", tr("SettingsModOrderTitle"), tr("SettingsModOrderDesc"), "sort"
+         )
+-        self._toggle_row(
+-            layout,
+-            "enable_file_renaming",
+-            tr("EnableFileRenaming"),
+-            tr("EnableFileRenamingTooltip"),
+-            "rename",
+-        )
+         self._toggle_row(
+             layout,
+             "allow_workshop_mod_actions",
+@@ -422,7 +415,7 @@ class SettingsDialog(QDialog):
+         if name == "is_dark_mode":
+             self.hooks.theme_changed(checked)
+             self.refresh_theme()
+-        elif name in ("allow_workshop_mod_actions", "enable_file_renaming", "compact_mod_list"):
++        elif name in ("allow_workshop_mod_actions", "compact_mod_list"):
+             self.hooks.view_changed()
+ 
+     def _launch_args_changed(self) -> None:

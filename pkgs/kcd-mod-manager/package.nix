@@ -22,6 +22,14 @@ python3Packages.buildPythonApplication (finalAttrs: {
         hash = "sha256-DZBNVdwGLl3tdltDg6pE4zlO711iRQbk7gRN2kBrZZA=";
     };
 
+    patches = [
+        # Remember the folder mods were last added from across dialogs and restarts.
+        ./remember-add-mod-dir.patch
+        # Mods keep the manifest, ID and folder names their authors gave them; renaming a mod only
+        # changes the name shown in the manager.
+        ./remove-file-renaming.patch
+    ];
+
     # The app restarts itself after changing settings such as the language.
     # Relaunch through the wrapper so the restarted process keeps its environment.
     postPatch = ''
