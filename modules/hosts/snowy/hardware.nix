@@ -26,10 +26,6 @@
             };
 
             hardware = {
-                graphics = {
-                    package = pkgs.versions.mesa."26.2.6";
-                    package32 = pkgs.versions.mesa_i686."26.2.6";
-                };
                 facter.reportPath = ./facter.json;
                 amdgpu.overdrive.enable = true;
                 enableRedistributableFirmware = true;
