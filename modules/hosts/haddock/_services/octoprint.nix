@@ -68,6 +68,8 @@ in
             enable = true;
             # Only Caddy may reach OctoPrint, since it trusts the Remote-User and Remote-Groups headers set by Authelia.
             host = "127.0.0.1";
+            # Frigate's nginx reserves 127.0.0.1:5000.
+            port = 5050;
             extraConfig = {
                 # Users and their groups come from LLDAP through Authelia.
                 accessControl = {
