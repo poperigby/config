@@ -51,6 +51,8 @@
                 automatic-timezoned.enable = true;
                 fprintd.enable = true;
                 thermald.enable = true;
+                # Switched by the noctalia battery hooks
+                power-profiles-daemon.enable = true;
                 fwupd = {
                     enable = true;
                     # Required to get firmware updates for Intel CPUs
