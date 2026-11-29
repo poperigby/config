@@ -1,0 +1,42 @@
+--- a/src/kcd_mod_manager/ui/main_window.py
++++ b/src/kcd_mod_manager/ui/main_window.py
+@@ -18,6 +18,7 @@ from PySide6.QtCore import (
+     QObject,
+     QPoint,
+     QPropertyAnimation,
++    QSettings,
+     Qt,
+     QTimer,
+ )
+@@ -1611,15 +1612,29 @@ class MainWindow(QMainWindow):
+         self.refresh_view()
+ 
+     # ================================================================== install
++    # File dialogs drawn by the desktop portal do not report the folder the user
++    # browsed to, so the last folder used to add mods is stored explicitly.
++    _ADD_MOD_DIR_KEY = "dialogs/addModDir"
++
++    def _add_mod_dir(self) -> str:
++        value = QSettings().value(self._ADD_MOD_DIR_KEY, "")
++        return value if isinstance(value, str) and Path(value).is_dir() else ""
++
++    def _remember_add_mod_dir(self, directory: Path) -> None:
++        QSettings().setValue(self._ADD_MOD_DIR_KEY, str(directory))
++
+     def add_mod(self) -> None:
+         files, _ = QFileDialog.getOpenFileNames(
+-            self, tr("ButtonAddMod"), "", f"{tr('SelectArchivesFilter')} ({ARCHIVE_FILTER})"
++            self, tr("ButtonAddMod"), self._add_mod_dir(), f"{tr('SelectArchivesFilter')} ({ARCHIVE_FILTER})"
+         )
++        if files:
++            self._remember_add_mod_dir(Path(files[0]).parent)
+         self.install_paths([Path(f) for f in files])
+ 
+     def add_mod_folder(self) -> None:
+-        folder = QFileDialog.getExistingDirectory(self, tr("AddModFolder"))
++        folder = QFileDialog.getExistingDirectory(self, tr("AddModFolder"), self._add_mod_dir())
+         if folder:
++            self._remember_add_mod_dir(Path(folder).parent)
+             self.install_paths([Path(folder)])
+ 
+     def install_paths(self, paths: list[Path]) -> None:
