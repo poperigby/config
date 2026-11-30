@@ -571,11 +571,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794857995,
-        "narHash": "sha256-6u/fVgybBwF7Xw5vKpF6s7UNzHg1r+f3HReRRVR5tjU=",
+        "lastModified": 1795976567,
+        "narHash": "sha256-X6tgSBZixAwBqdcmkLxMUb0omMMyUA69sm6c4r8Yj3c=",
         "owner": "poperigby",
         "repo": "ledger-bot",
-        "rev": "1fb38c43d39df4a2d42bf22abf746c5eccbfd50e",
+        "rev": "f775063bc06fcc8fb4c249a1a38135fc11d18988",
         "type": "github"
       },
       "original": {
@@ -1160,11 +1160,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795974857,
-        "narHash": "sha256-d4yDSPHrVSilxuPL431nSBfMWxYbK9Y7XyQ0VbnO8HI=",
+        "lastModified": 1796062751,
+        "narHash": "sha256-y2SPTJDi7tzmyGWpBKkMKzWaWQAu1pQnkDIkZj48lc0=",
         "ref": "trunk",
-        "rev": "f069fdddc9cde4bc54fb23f66491c0544b4eaaa4",
-        "revCount": 39,
+        "rev": "74188fe61122ac041fd1fb7fc304a0a5718d2d7d",
+        "revCount": 40,
         "type": "git",
         "url": "ssh://git@github.com/poperigby/private-config.git"
       },
