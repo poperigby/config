@@ -84,6 +84,7 @@
                         fd
                         ffmpeg
                         file
+                        gh
                         hydra-check
                         imagemagick
                         jq
