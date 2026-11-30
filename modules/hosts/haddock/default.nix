@@ -129,6 +129,8 @@
                 den.aspects.cassidy-accounts
             ];
 
+            user.extraGroups = [ "video" ];
+
             homeManager =
                 { pkgs, ... }:
                 {
