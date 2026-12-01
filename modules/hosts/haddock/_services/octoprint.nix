@@ -137,6 +137,11 @@ in
                     webcamEnabled = true;
                     timelapseEnabled = true;
                     ffmpeg = lib.getExe pkgs.ffmpeg;
+                    timelapse = {
+                        type = "zchange";
+                        # Matches PrusaSlicer's Lift Z for the MK3S with a 0.4 mm nozzle, so z-hops aren't mistaken for layer changes.
+                        options.retractionZHop = 0.4;
+                    };
                 };
                 temperature.profiles = [
                     {
