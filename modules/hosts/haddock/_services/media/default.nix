@@ -30,7 +30,7 @@ in
     vpnNamespaces.proton = {
         enable = true;
         wireguardConfigFile = config.sops.templates.wireguard-config-file.path;
-        accessibleFrom = [
+        allowedIngress = [
             "192.168.1.0/24"
         ];
         # Make qBittorrent web UI accessible on the bridge interface
