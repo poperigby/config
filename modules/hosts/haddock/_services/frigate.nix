@@ -29,7 +29,11 @@ in
         frigate = {
             enable = true;
             inherit hostname;
+            # RX 480 (Polaris) decodes the camera streams through Mesa's VA-API driver.
+            vaapiDriver = "radeonsi";
             settings = {
+                ffmpeg.hwaccel_args = "preset-vaapi";
+
                 # Coral M.2 Edge TPU
                 detectors.coral = {
                     type = "edgetpu";
