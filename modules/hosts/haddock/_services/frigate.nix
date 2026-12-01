@@ -116,7 +116,8 @@ in
         services = {
             frigate = {
                 unitConfig.RequiresMountsFor = [ recordingsDir ];
-                serviceConfig.ReadWritePaths = [ recordingsDir ];
+                # Frigate hardcodes its recordings path under /var/lib/frigate.
+                serviceConfig.BindPaths = [ "${recordingsDir}:/var/lib/frigate/recordings" ];
             };
             go2rtc.serviceConfig.EnvironmentFile = config.sops.templates.go2rtc-secrets.path;
         };
@@ -124,8 +125,6 @@ in
         tmpfiles.rules = [
             "d /mnt/media/frigate 0750 frigate frigate - -"
             "d ${recordingsDir} 0750 frigate frigate - -"
-            # Frigate hardcodes its recordings path under /var/lib/frigate.
-            "L /var/lib/frigate/recordings - - - - ${recordingsDir}"
         ];
     };
 
