@@ -6,6 +6,8 @@
 }:
 
 let
+    webcamAddress = "127.0.0.1:8090";
+
     printerProfile = pkgs.writeText "octoprint-default-printer.profile" (
         builtins.toJSON {
             axes = {
@@ -104,6 +106,12 @@ in
                         show_prusa_adjustments = true;
                         graph_z_limits = "-0.5,0.5";
                     };
+                    classicwebcam = {
+                        # The browser loads the stream through Caddy, which proxies it to µStreamer.
+                        stream = "/webcam/stream";
+                        # OctoPrint fetches snapshots for timelapses directly from µStreamer.
+                        snapshot = "http://${webcamAddress}/snapshot";
+                    };
                 };
                 printerProfiles.default = "_default";
                 serial = {
@@ -124,6 +132,11 @@ in
                         corewizard = 4;
                         tracking = null;
                     };
+                };
+                webcam = {
+                    webcamEnabled = true;
+                    timelapseEnabled = true;
+                    ffmpeg = lib.getExe pkgs.ffmpeg;
                 };
                 temperature.profiles = [
                     {
@@ -158,8 +171,22 @@ in
                 ])
                 ++ pluginDependencies;
         };
-        caddy.virtualHosts."print.haddock.cc".extraConfig =
-            lib.local.caddy.authBasicReverseProxy config.services.octoprint.port;
+        ustreamer = {
+            enable = true;
+            listenAddress = webcamAddress;
+            device = "/dev/v4l/by-id/usb-046d_C270_HD_WEBCAM_CECBC0A0-video-index0";
+            extraArgs = [
+                "--resolution=1280x720"
+                "--desired-fps=15"
+            ];
+        };
+        caddy.virtualHosts."print.haddock.cc".extraConfig = ''
+            import auth-basic
+            handle_path /webcam/* {
+                reverse_proxy ${webcamAddress}
+            }
+            reverse_proxy :${toString config.services.octoprint.port}
+        '';
     };
 
     users.users.octoprint.extraGroups = [ "video" ];
