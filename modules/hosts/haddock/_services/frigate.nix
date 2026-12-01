@@ -116,13 +116,18 @@ in
         caddy.virtualHosts.${hostname}.extraConfig = authReverseProxy nginxPort;
     };
 
+    # Frigate hardcodes its recordings path under /var/lib/frigate, and nginx serves clips from
+    # there too, so the HDD is bound in system-wide.
+    fileSystems."/var/lib/frigate/recordings" = {
+        device = recordingsDir;
+        fsType = "none";
+        options = [ "bind" ];
+        depends = [ "/mnt/media" ];
+    };
+
     systemd = {
         services = {
-            frigate = {
-                unitConfig.RequiresMountsFor = [ recordingsDir ];
-                # Frigate hardcodes its recordings path under /var/lib/frigate.
-                serviceConfig.BindPaths = [ "${recordingsDir}:/var/lib/frigate/recordings" ];
-            };
+            frigate.unitConfig.RequiresMountsFor = [ "/var/lib/frigate/recordings" ];
             go2rtc.serviceConfig.EnvironmentFile = config.sops.templates.go2rtc-secrets.path;
         };
 
