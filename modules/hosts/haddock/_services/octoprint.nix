@@ -68,7 +68,6 @@ in
             enable = true;
             # Only Caddy may reach OctoPrint, since it trusts the Remote-User and Remote-Groups headers set by Authelia.
             host = "127.0.0.1";
-            # Frigate's nginx reserves 127.0.0.1:5000.
             port = 5050;
             extraConfig = {
                 # Users and their groups come from LLDAP through Authelia.
@@ -81,6 +80,29 @@ in
                     remoteGroupsMapping = {
                         lldap_admin = "admins";
                         lldap_users = "users";
+                    };
+                };
+                plugins = {
+                    bedlevelvisualizer = {
+                        # The bed and nozzle are heated first so the mesh reflects the bed's shape at printing temperature.
+                        # Temperature reports are slowed during probing so they don't interleave with the G81 mesh output.
+                        command = ''
+                            M140 S60
+                            M104 S170
+                            M190 S60
+                            M109 S170
+                            M155 S30
+                            @BEDLEVELVISUALIZER
+                            G28 W
+                            G80
+                            G81
+                            M155 S3
+                        '';
+                        # Prusa's G81 output has no row labels to strip.
+                        stripFirst = false;
+                        # Shows the values for the LCD's Bed level correction menu.
+                        show_prusa_adjustments = true;
+                        graph_z_limits = "-0.5,0.5";
                     };
                 };
                 printerProfiles.default = "_default";
