@@ -36,10 +36,11 @@
                         luajitPackages.teal-language-server
                         nixd
                         nodejs
-                        pyright
                         rust-analyzer
+                        shfmt
                         slint-lsp
                         tinymist
+                        ty
                         typescript
                         vscode-langservers-extracted
                         yaml-language-server
