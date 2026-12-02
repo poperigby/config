@@ -104,7 +104,6 @@
                                 }
                             }
                         },
-                        pyright = {},
                         rust_analyzer = {
                             settings = {
                                 ["rust-analyzer"] = {
@@ -127,6 +126,7 @@
                         slint_lsp = {},
                         teal_ls = {},
                         tinymist = {},
+                        ty = {},
                         yamlls = {
                             settings = {
                                 yaml = {
