@@ -1,9 +1,9 @@
 # Nix configuration (both NixOS + Home Manager)
-{ ... }:
+{ lib, ... }:
 {
     den.aspects.programs.provides.nix = {
         nixos =
-            { pkgs, ... }:
+            { host, pkgs, ... }:
             {
                 nix = {
                     package = pkgs.nixVersions.latest;
@@ -14,8 +14,12 @@
                             "nix-command"
                         ];
 
-                        # Only allow users in the `wheel` group to access Nix
-                        allowed-users = [ "@wheel" ];
+                        # `wheel` is the only trusted group. Users with a Home Manager
+                        # environment also need daemon access for activation.
+                        allowed-users = [
+                            "@wheel"
+                        ]
+                        ++ lib.attrNames (lib.filterAttrs (_: user: lib.elem "homeManager" user.classes) host.users);
                         trusted-users = [ "@wheel" ];
 
                         substituters = [

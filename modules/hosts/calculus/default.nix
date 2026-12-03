@@ -42,6 +42,7 @@
         };
 
         provides.shane = {
+            user.extraGroups = [ "wheel" ];
             nixos = {
                 services.gnome.gnome-remote-desktop.enable = true;
             };
