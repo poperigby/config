@@ -16,7 +16,7 @@ in
                 "github.com/caddy-dns/porkbun@v0.3.1"
                 "github.com/mholt/caddy-l4@v0.1.0"
             ];
-            hash = "sha256-1YZHjyT6QtYJ3Zm+dV9UiW8LrDQk9Xt1lnSYV9xyLyc=";
+            hash = "sha256-KRFNn1yeoPr5BusmDnr7Gr1D32uOtImnB7EMK+MOKn0=";
         };
         email = privateInfo.poperigby.email;
         globalConfig = # caddy
