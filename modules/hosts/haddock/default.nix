@@ -17,7 +17,10 @@
             url = "github:Infinidoge/nix-minecraft";
             inputs.nixpkgs.follows = "nixpkgs";
         };
-        vpn-confinement.url = "github:Maroka-chan/VPN-Confinement";
+        nixflix = {
+            url = "github:kiriwalawren/nixflix";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
         piggyback = {
             url = "git+https://codeberg.org/PopeRigby/piggyback.git";
             inputs.nixpkgs.follows = "nixpkgs";
@@ -35,15 +38,13 @@
                     "/var/lib/immich"
                     "/var/lib/jellyfin"
                     "/var/lib/ledger-bot"
-                    "/var/lib/lidarr"
                     "/var/lib/lldap"
                     "/var/lib/mealie"
                     "/var/lib/minecraft/*/world"
                     "/var/lib/phylum"
-                    "/var/lib/private/prowlarr"
+                    "/var/lib/prowlarr"
                     "/var/lib/qBittorrent"
                     "/var/lib/radarr"
-                    "/var/lib/readarr"
                     "/var/lib/rustical"
                     "/var/lib/sonarr"
                     "/var/lib/vikunja"
@@ -80,7 +81,8 @@
                     inputs.flux.nixosModules.default
                     inputs.ledger-bot.nixosModules.default
                     inputs.nix-minecraft.nixosModules.minecraft-servers
-                    inputs.vpn-confinement.nixosModules.default
+                    # Also provides VPN-Confinement
+                    inputs.nixflix.nixosModules.default
                 ];
 
                 nixpkgs.overlays = [ inputs.flux.overlays.default ];

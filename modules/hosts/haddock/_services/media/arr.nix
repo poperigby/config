@@ -3,10 +3,117 @@
 let
     inherit (lib.local.caddy) authReverseProxy authReverseProxy';
 
-    netns = "proton";
+    inherit (config) nixflix;
+
+    # Authelia handles authentication in front of every *arr app
+    externalAuth = {
+        authenticationMethod = "external";
+        authenticationRequired = "enabled";
+        username = null;
+        password = null;
+    };
+
+    secret = name: {
+        _secret = config.sops.secrets."haddock/${name}".path;
+    };
 in
 {
-    # Groups are set to "media" to give *arr access to /mnt/media/data, and make hardlinks work
+    nixflix = {
+        # Manage indexers and sync them with *arr apps
+        prowlarr = {
+            enable = true;
+            # Run in the VPN namespace so it has the same IP as qBittorrent
+            vpn.enable = true;
+            config = {
+                apiKey = secret "prowlarr/api_key";
+                hostConfig = externalAuth;
+                # Nixflix deletes any indexer that is not listed here
+                indexers = [
+                    {
+                        name = "Aither";
+                        schemaName = "Aither (API)";
+                        apiKey = secret "prowlarr/indexers/aither/api_key";
+                        priority = 1;
+                        freeleech = true;
+                        single_file_release_use_filename = true;
+                        sort = 0;
+                        type = 1;
+                    }
+                    {
+                        name = "Blutopia";
+                        schemaName = "Blutopia (API)";
+                        # The API token needs the Search and Download scopes. Search alone is rejected.
+                        apiKey = secret "prowlarr/indexers/blutopia/api_key";
+                        priority = 1;
+                        freeleech = true;
+                        single_file_release_use_filename = true;
+                        sort = 0;
+                        type = 1;
+                    }
+                    {
+                        name = "LST";
+                        apiKey = secret "prowlarr/indexers/lst/api_key";
+                        priority = 1;
+                        freeleech = true;
+                        single_file_release_use_filename = true;
+                        sort = 0;
+                        type = 1;
+                    }
+                    {
+                        name = "Milkie";
+                        apiKey = secret "prowlarr/indexers/milkie/api_key";
+                        priority = 3;
+                    }
+                    {
+                        name = "MyAnonamouse";
+                        # Prowlarr's schema for this indexer defaults to disabled
+                        enable = true;
+                        priority = 1;
+                        mamId = secret "prowlarr/indexers/myanonamouse/id";
+                        useFreeleechWedge = true;
+                        searchType = 0;
+                    }
+                    {
+                        name = "RetroFlix";
+                        enable = true;
+                        priority = 2;
+                        email = secret "prowlarr/indexers/retroflix/email";
+                        password = secret "prowlarr/indexers/retroflix/password";
+                    }
+                ];
+            };
+        };
+
+        # Sync TRaSH Guides quality profiles and custom formats into Radarr and Sonarr
+        recyclarr = {
+            enable = true;
+            radarrQuality = "4K";
+            sonarrQuality = "4K";
+        };
+
+        # Automatically grab movies
+        radarr = {
+            enable = true;
+            vpn.enable = true;
+            config = {
+                apiKey = secret "radarr/api_key";
+                hostConfig = externalAuth;
+            };
+        };
+
+        # Automatically grab TV shows
+        sonarr = {
+            enable = true;
+            vpn.enable = true;
+            config = {
+                apiKey = secret "sonarr/api_key";
+                hostConfig = externalAuth;
+            };
+        };
+    };
+
+    # Nixflix has no Bazarr module, so it stays a plain NixOS service.
+    # Its group is set to "media" to give it access to /mnt/media/data.
     services = {
         # Automatically grab subtitles
         bazarr = {
@@ -14,129 +121,27 @@ in
             group = "media";
         };
 
-        # Automatically grab music
-        lidarr = {
-            enable = true;
-            group = "media";
+        caddy.virtualHosts = {
+            "subtitles.haddock.cc".extraConfig = authReverseProxy config.services.bazarr.settings.general.port;
+            "indexers.haddock.cc".extraConfig =
+                authReverseProxy' nixflix.prowlarr.connectionAddress nixflix.prowlarr.config.hostConfig.port;
+            "movies.haddock.cc".extraConfig =
+                authReverseProxy' nixflix.radarr.connectionAddress nixflix.radarr.config.hostConfig.port;
+            "tv.haddock.cc".extraConfig =
+                authReverseProxy' nixflix.sonarr.connectionAddress nixflix.sonarr.config.hostConfig.port;
         };
-
-        # Manage indexers and sync them with *arr apps
-        prowlarr.enable = true;
-
-        # Automatically grab movies
-        radarr = {
-            enable = true;
-            group = "media";
-        };
-
-        # Automatically grab books
-        readarr = {
-            enable = true;
-            group = "media";
-        };
-
-        # Automatically grab TV shows
-        sonarr = {
-            enable = true;
-            group = "media";
-        };
-
-        caddy.virtualHosts =
-            let
-                namespaceAddress = config.vpnNamespaces.${netns}.namespaceAddress;
-            in
-            {
-                "subtitles.haddock.cc".extraConfig = authReverseProxy config.services.bazarr.settings.general.port;
-                "music.haddock.cc".extraConfig = authReverseProxy' namespaceAddress 8686;
-                "indexers.haddock.cc".extraConfig = authReverseProxy' namespaceAddress 9696;
-                "movies.haddock.cc".extraConfig = authReverseProxy' namespaceAddress 7878;
-                "books.haddock.cc".extraConfig = authReverseProxy' namespaceAddress 8787;
-                "tv.haddock.cc".extraConfig = authReverseProxy' namespaceAddress 8989;
-            };
     };
 
-    vpnNamespaces.proton = {
-        portMappings = [
-            # Make web UIs accessible on the bridge interface
-            {
-                # Lidarr
-                from = 8686;
-                to = 8686;
-            }
-            {
-                # Prowlarr
-                from = 9696;
-                to = 9696;
-            }
-            {
-                # Radarr
-                from = 7878;
-                to = 7878;
-            }
-            {
-                # Readarr
-                from = 8787;
-                to = 8787;
-            }
-            {
-                # Sonarr
-                from = 8989;
-                to = 8989;
-            }
-        ];
-    };
-
-    systemd.services = {
-        lidarr = {
-            environment = {
-                LIDARR__AUTH__REQUIRED = "True";
-                LIDARR__AUTH__METHOD = "External";
-            };
-            vpnConfinement = {
-                enable = true;
-                vpnNamespace = netns;
-            };
-        };
-        prowlarr = {
-            environment = {
-                PROWLARR__AUTH__REQUIRED = "True";
-                PROWLARR__AUTH__METHOD = "External";
-            };
-            # Make Prowlarr run in the VPN namespace so it has the same IP as qBittorrent
-            vpnConfinement = {
-                enable = true;
-                vpnNamespace = netns;
-            };
-        };
-        radarr = {
-            environment = {
-                RADARR__AUTH__REQUIRED = "True";
-                RADARR__AUTH__METHOD = "External";
-            };
-            vpnConfinement = {
-                enable = true;
-                vpnNamespace = netns;
-            };
-        };
-        readarr = {
-            environment = {
-                READARR__AUTH__REQUIRED = "True";
-                READARR__AUTH__METHOD = "External";
-            };
-            vpnConfinement = {
-                enable = true;
-                vpnNamespace = netns;
-            };
-        };
-        sonarr = {
-            environment = {
-                SONARR__AUTH__REQUIRED = "True";
-                SONARR__AUTH__METHOD = "External";
-            };
-            vpnConfinement = {
-                enable = true;
-                vpnNamespace = netns;
-            };
-        };
+    sops.secrets = {
+        "haddock/prowlarr/api_key" = { };
+        "haddock/prowlarr/indexers/aither/api_key" = { };
+        "haddock/prowlarr/indexers/blutopia/api_key" = { };
+        "haddock/prowlarr/indexers/lst/api_key" = { };
+        "haddock/prowlarr/indexers/milkie/api_key" = { };
+        "haddock/prowlarr/indexers/myanonamouse/id" = { };
+        "haddock/prowlarr/indexers/retroflix/email" = { };
+        "haddock/prowlarr/indexers/retroflix/password" = { };
+        "haddock/radarr/api_key" = { };
+        "haddock/sonarr/api_key" = { };
     };
 }

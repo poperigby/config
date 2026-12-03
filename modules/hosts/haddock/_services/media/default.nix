@@ -1,74 +1,59 @@
 { config, ... }:
 
-let
-    qbittorrent = config.services.qbittorrent;
-in
 {
-    users = {
-        # This user owns /mnt/media/data
-        users.media = {
-            group = "media";
-            isSystemUser = true;
+    nixflix = {
+        enable = true;
+
+        # Layout follows TRaSH Guides so hardlinks work: https://trash-guides.info/Hardlinks/How-to-setup-for/Native/
+        mediaDir = "/mnt/media/data/media";
+        downloadsDir = "/mnt/media/data/torrents";
+
+        # Automatically configures download clients in each Starr service
+        downloadarr.enable = true;
+
+        postgres.enable = true;
+
+        # Prowlarr and qBittorrent share the VPN's IP, which matters for private trackers
+        vpn = {
+            enable = true;
+            wgConfFile = config.sops.templates.wireguard-config-file.path;
+            # Nothing on the LAN can reach the confined apps directly. Authelia is the only way in, through Caddy.
+            allowedIngress = [ ];
         };
-        # Members of this group are able to access /mnt/media/data
-        groups.media = { };
     };
 
     systemd.tmpfiles.rules = [
-        # Own the shared data root and make children inherit the media group.
-        "d /mnt/media/data 2775 media media -"
-        # Keep the organized media library owned by the shared media account.
-        "d /mnt/media/data/media 2775 media media -"
-        # Let qBittorrent own downloads while sharing them with media services.
-        "d /mnt/media/data/torrents 2775 qbittorrent media -"
+        # Let the media group traverse into the library
+        "d /mnt/media/data 2775 root media -"
         # Give new files group read/write access. This ACL is inherited, avoiding
         # an expensive recursive walk of the media library on every activation.
         "a+ /mnt/media/data - - - - d:g::rwX"
     ];
 
-    # Define a network namespace with a VPN for qBittorrent and Prowlarr
-    vpnNamespaces.proton = {
-        enable = true;
-        wireguardConfigFile = config.sops.templates.wireguard-config-file.path;
-        allowedIngress = [
-            "192.168.1.0/24"
-        ];
-        # Make qBittorrent web UI accessible on the bridge interface
-        portMappings = [
-            {
-                from = qbittorrent.webuiPort;
-                to = qbittorrent.webuiPort;
-            }
-        ];
-    };
-
     sops = {
-        templates.wireguard-config-file = {
-            content = # ini
-                ''
-                    [Interface]
-                    # Key for Haddock
-                    # Bouncing = 8
-                    # NetShield = 1
-                    # Moderate NAT = off
-                    # NAT-PMP (Port Forwarding) = on
-                    # VPN Accelerator = off
-                    PrivateKey = ${config.sops.placeholder."haddock/protonvpn/private_key"}
-                    Address = 10.2.0.2/32, 2a07:b944::2:2/128
-                    DNS = 10.2.0.1, 2a07:b944::2:1
+        templates.wireguard-config-file.content = # ini
+            ''
+                [Interface]
+                # Key for Haddock
+                # Bouncing = 0
+                # NetShield = 1
+                # Moderate NAT = off
+                # NAT-PMP (Port Forwarding) = on
+                # VPN Accelerator = off
+                PrivateKey = ${config.sops.placeholder."haddock/protonvpn/private_key"}
+                Address = 10.2.0.2/32, 2a07:b944::2:2/128
+                DNS = 10.2.0.1, 2a07:b944::2:1
 
-                    [Peer]
-                    # US-WA#252
-                    PublicKey = 1kVqXoxxuSR3WrvykYTRxQD73oQvMtmJfQq7X+HlAQo=
-                    AllowedIPs = 0.0.0.0/0, ::/0
-                    Endpoint = 149.40.51.227:51820
+                [Peer]
+                # US-CA#251
+                PublicKey = l7w86I7WktXeH5okV0/c/NW14hfDiAqrkZ33MBJAmyE=
+                AllowedIPs = 0.0.0.0/0, ::/0
+                Endpoint = 146.70.174.242:51820
 
-                    # Uncomment the following line (delete the # symbol) to connect to Proton VPN using IPv6.
-                    # Endpoint = [2a02:6ea0:d802:6228::10]:51820
-                    PersistentKeepalive = 25
-                '';
-            owner = "qbittorrent";
-        };
-        secrets."haddock/protonvpn/private_key".owner = "qbittorrent";
+                # Uncomment the following line (delete the # symbol) to connect to Proton VPN using IPv6.
+                # Endpoint = [2a0d:5600:8:113::10]:51820
+                PersistentKeepalive = 25
+            '';
+        secrets."haddock/protonvpn/private_key" = { };
     };
 }
