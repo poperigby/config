@@ -84,6 +84,14 @@ in
             };
         };
 
+        # Requests
+        # Waiting on upstream OIDC support: https://github.com/seerr-team/seerr/pull/2715
+        # seerr = {
+        #     enable = true;
+        #     vpn.enable = false;
+        #     apiKey = secret "seerr/api_key";
+        # };
+
         # Sync TRaSH Guides quality profiles and custom formats into Radarr and Sonarr
         recyclarr = {
             enable = true;
@@ -91,7 +99,12 @@ in
             sonarrQuality = "4K";
         };
 
-        # Automatically grab movies
+        # Library maintenance
+        maintainerr = {
+            enable = true;
+        };
+
+        # Movies
         radarr = {
             enable = true;
             vpn.enable = true;
@@ -101,7 +114,7 @@ in
             };
         };
 
-        # Automatically grab TV shows
+        # TV shows
         sonarr = {
             enable = true;
             vpn.enable = true;
@@ -112,10 +125,8 @@ in
         };
     };
 
-    # Nixflix has no Bazarr module, so it stays a plain NixOS service.
-    # Its group is set to "media" to give it access to /mnt/media/data.
     services = {
-        # Automatically grab subtitles
+        # Subtitles
         bazarr = {
             enable = true;
             group = "media";
@@ -123,6 +134,10 @@ in
 
         caddy.virtualHosts = {
             "subtitles.haddock.cc".extraConfig = authReverseProxy config.services.bazarr.settings.general.port;
+            "cleanup.haddock.cc".extraConfig = authReverseProxy nixflix.maintainerr.port;
+            # "request.haddock.cc".extraConfig = authReverseProxy nixflix.seerr.port;
+
+            # VPN confined
             "indexers.haddock.cc".extraConfig =
                 authReverseProxy' nixflix.prowlarr.connectionAddress nixflix.prowlarr.config.hostConfig.port;
             "movies.haddock.cc".extraConfig =
@@ -143,5 +158,6 @@ in
         "haddock/prowlarr/indexers/retroflix/password" = { };
         "haddock/radarr/api_key" = { };
         "haddock/sonarr/api_key" = { };
+        # "haddock/seerr/api_key" = { };
     };
 }
