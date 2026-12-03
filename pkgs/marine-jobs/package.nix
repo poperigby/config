@@ -3,11 +3,11 @@
     ...
 }:
 
-pkgs.writers.writePython3Bin "marine-jobs" {
-    # Long keyword lists and output lines read better unwrapped; W503 is
-    # flake8's off-by-default rule against leading binary operators.
-    flakeIgnore = [
+pkgs.local.writePython3Bin "marine-jobs" {
+    ruffIgnore = [
+        # Long keyword lists and output lines read better unwrapped.
         "E501"
-        "W503"
+        # A failing source is reported and counted, then the run continues.
+        "BLE001"
     ];
 } (builtins.readFile ./marine_jobs.py)
