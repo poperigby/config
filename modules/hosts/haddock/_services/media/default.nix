@@ -13,6 +13,11 @@
 
         postgres.enable = true;
 
+        # slskd = {
+        #     enable = true;
+        #
+        # };
+
         # Prowlarr and qBittorrent share the VPN's IP, which matters for private trackers
         vpn = {
             enable = true;

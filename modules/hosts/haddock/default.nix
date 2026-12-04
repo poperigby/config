@@ -32,6 +32,7 @@
             (services._.backups {
                 paths = [
                     "/home"
+                    "/var/lib/aurral"
                     "/var/lib/bazarr"
                     "/var/lib/continuwuity"
                     "/var/lib/frigate"
