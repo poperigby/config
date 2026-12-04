@@ -67,13 +67,17 @@ python3Packages.buildPythonApplication (finalAttrs: {
         m3u8
         platformdirs
         prompt-toolkit
+        pywidevine
         pyyaml
         questionary
         rich
         structlog
     ];
 
-    pythonImportsCheck = [ "gamdl" ];
+    pythonImportsCheck = [
+        "gamdl"
+        "pywidevine"
+    ];
 
     meta = {
         description = "Command-line Apple Music downloader";

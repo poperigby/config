@@ -10,6 +10,7 @@ let
     inherit (lib.local.caddy) authReverseProxy';
 
     slskd = config.nixflix.slskd;
+    netns = slskd.vpn.namespace;
 
     secret = name: {
         _secret = config.sops.secrets."haddock/slskd/${name}".path;
@@ -29,7 +30,7 @@ in
         # qBittorrent would hand both clients the same port.
         vpn = {
             enable = true;
-            namespace = "slskdvp";
+            namespace = "slsk-wg";
         };
 
         reverseProxy.expose = false;
@@ -47,7 +48,7 @@ in
     # nixpkgs forces this to false (priority 50); the port update service needs the options API.
     services.slskd.settings.remote_configuration = mkOverride 40 true;
 
-    vpnNamespaces.slskdvp = {
+    vpnNamespaces.${netns} = {
         enable = true;
         wireguardConfigFile = config.sops.templates.wireguard-slskd-config-file.path;
         # Subnets distinct from the default namespace (192.168.15.0/24)
@@ -64,28 +65,24 @@ in
 
     systemd.services.slskd-vpn-port-update = {
         description = "ProtonVPN port forwarding for slskd";
-        after = [
-            "${slskd.vpn.namespace}.service"
-            "slskd.service"
-        ];
-        requires = [
-            "${slskd.vpn.namespace}.service"
-            "slskd.service"
-        ];
+        after = [ "slskd.service" ];
+        requires = [ "slskd.service" ];
         wantedBy = [ "multi-user.target" ];
         environment = {
             SLSKD_HOST = "http://${slskd.connectionAddress}:${toString slskd.settings.web.port}";
             SLSKD_API_KEY_FILE = config.sops.secrets."haddock/slskd/api_key".path;
-            WG_NAMESPACE = slskd.vpn.namespace;
+            VPN_INTERFACE = "${netns}0";
         };
         serviceConfig = {
             Type = "simple";
             Restart = "on-failure";
             RestartSec = "5s";
             ExecStart = getExe pkgs.local.slskd-vpn-port-update;
-
         };
-
+        vpnConfinement = {
+            enable = true;
+            vpnNamespace = netns;
+        };
     };
 
     sops = {
