@@ -8,7 +8,7 @@ pkgs.writeShellApplication {
     runtimeInputs = with pkgs; [
         curl
         gawk
-        iproute2
+        iptables
         jq
         libnatpmp
     ];
