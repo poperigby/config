@@ -1080,11 +1080,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796333561,
-        "narHash": "sha256-9ivvW7M7p1EIsO7fUx4VdUMiLvBdugijA/sCc7AbXMQ=",
+        "lastModified": 1796361119,
+        "narHash": "sha256-gv+xBzb9fu0OkFcuCGDMDDMWq7NsFdvTB5xOopL7KZI=",
         "ref": "trunk",
-        "rev": "fab1c7e66b33ea880adcc9f47834a250d74f5e23",
-        "revCount": 51,
+        "rev": "620644327e72a17afc493a1ab427ae3d4848fb5a",
+        "revCount": 56,
         "type": "git",
         "url": "ssh://git@github.com/poperigby/private-config.git"
       },
