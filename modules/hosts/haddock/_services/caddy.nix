@@ -21,9 +21,15 @@ in
         email = privateInfo.poperigby.email;
         globalConfig = # caddy
             ''
-                acme_dns porkbun {
-                    api_key {env.PORKBUN_API_KEY}
-                    api_secret_key {env.PORKBUN_API_SECRET_KEY}
+                # Check DNS-01 propagation against public resolvers. Local
+                # Unbound caches the wildcard CNAME for the challenge name, so
+                # it can't see the TXT record while that entry is cached.
+                cert_issuer acme {
+                    dns porkbun {
+                        api_key {env.PORKBUN_API_KEY}
+                        api_secret_key {env.PORKBUN_API_SECRET_KEY}
+                    }
+                    resolvers 1.1.1.1 8.8.8.8
                 }
 
                 # Make the main log more human readable
