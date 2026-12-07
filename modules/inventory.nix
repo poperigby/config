@@ -5,14 +5,6 @@
 { inputs, ... }:
 {
     den.hosts = {
-        aarch64-linux = {
-            # 3D printer
-            nestor = {
-                instantiate = inputs.nixos-raspberrypi.lib.nixosSystem;
-                images = [ "rpi-sd" ];
-                users.cassidy = { };
-            };
-        };
         x86_64-linux = {
             # Laptop
             allan = {

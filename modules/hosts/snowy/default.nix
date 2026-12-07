@@ -145,19 +145,10 @@
 
                 virtualisation.docker.enable = true;
 
-                boot = {
-                    # The SysRq key filter intercepts Alt+Print, which gpu-screen-recorder binds
-                    kernel.sysctl."kernel.sysrq" = 0;
-
-                    # For installing Nestor configuration to SD card
-                    binfmt = {
-                        emulatedSystems = [ "aarch64-linux" ];
-                        preferStaticEmulators = true;
-                    };
-                };
+                # The SysRq key filter intercepts Alt+Print, which gpu-screen-recorder binds
+                boot.kernel.sysctl."kernel.sysrq" = 0;
 
                 nix.settings = {
-                    extra-platforms = [ "aarch64-linux" ];
                     extra-substituters = [ "https://hushmic-nix.cachix.org" ];
                     extra-trusted-public-keys = [
                         "hushmic-nix.cachix.org-1:29j1XWTAAnb869spxlZ937ITJI9MCU1Wre+z7+1HJUM="
