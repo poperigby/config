@@ -1,13 +1,24 @@
 # Nix configuration (both NixOS + Home Manager)
-{ lib, ... }:
+{ inputs, lib, ... }:
 {
+    flake-file.inputs.iets.url = "github:numtide/iets";
+
     den.aspects.programs.provides.nix = {
         nixos =
-            { host, pkgs, ... }:
             {
-                nix = {
-                    package = pkgs.nixVersions.latest;
+                host,
+                pkgs,
+                ...
+            }:
+            {
+                imports = [ inputs.iets.nixosModules.default ];
 
+                iets.classic = {
+                    enable = true;
+                    nix = pkgs.nixVersions.latest;
+                };
+
+                nix = {
                     settings = {
                         experimental-features = [
                             "flakes"
