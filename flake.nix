@@ -28,6 +28,7 @@
       url = "github:crowquillx/hushmic-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    iets.url = "github:numtide/iets";
     import-tree.url = "github:vic/import-tree";
     lanzaboote = {
       url = "github:nix-community/lanzaboote";
