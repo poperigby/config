@@ -7,6 +7,8 @@
             type = "lua";
             config = # lua
                 ''
+                    vim.lsp.set_log_level("off")
+
                     vim.diagnostic.config({
                         -- Change diagnostic symbols in the sign column (gutter)
                         signs = {
