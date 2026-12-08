@@ -58,6 +58,15 @@ let
         );
 in
 {
+    # Inputs read by packages under <root>/pkgs through the `inputs` argument.
+    flake-file.inputs = {
+        # mkWindowsAppNoCC, for the WolvenKit Wine prefix.
+        erosanix = {
+            url = "github:emmanuelrosa/erosanix";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
+    };
+
     flake = {
         overlays = namedOverlays // {
             default = composeManyExtensions overlays;
