@@ -94,7 +94,10 @@
                                 done
                             '';
                         inherit paths exclude;
-                        timerConfig.OnCalendar = frequency;
+                        timerConfig = {
+                            OnCalendar = frequency;
+                            Persistent = true;
+                        };
                     };
 
                     systemd.services = {
