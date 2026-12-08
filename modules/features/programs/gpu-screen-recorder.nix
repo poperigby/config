@@ -1,10 +1,11 @@
-{ ... }:
+{ config, ... }:
 
 {
     den.aspects.programs.provides.gpu-screen-recorder = {
         nixos =
             { ... }:
             {
+                nixpkgs.overlays = [ config.flake.overlays.gpu-screen-recorder-ui ];
                 programs.gpu-screen-recorder.enable = true;
             };
 

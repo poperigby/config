@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 {
     den.aspects.programs.provides.fish = {
         homeManager =
@@ -44,6 +44,8 @@
                     sessionVariables.fish_greeting = "";
                 };
             };
+
+        provides.gui.nixos.nixpkgs.overlays = [ config.flake.overlays.done ];
 
         provides.gui.homeManager =
             { lib, pkgs, ... }:
