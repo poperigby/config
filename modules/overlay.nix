@@ -1,4 +1,6 @@
-# Provides pkgs.local and applies repository overlays.
+# Provides pkgs.local and pkgs.versions, and publishes the overlays under
+# <root>/overlays by name. Those overlays modify nixpkgs packages and are
+# applied by the aspects that use those packages.
 
 { inputs, lib, ... }:
 let
@@ -8,7 +10,11 @@ let
         filterAttrsRecursive
         filesystem
         genAttrs
+        hasSuffix
         isDerivation
+        mapAttrs'
+        nameValuePair
+        removeSuffix
         systems
         ;
 
@@ -32,41 +38,30 @@ let
             }).versions;
     };
 
-    # Repository overlays live under <root>/overlays as either foo.nix or
-    # foo/default.nix. Each file must evaluate to a normal Nixpkgs overlay.
-    localOverlay =
-        let
-            overlaysDir = ../overlays;
-            overlayEntries = builtins.readDir overlaysDir;
-
-            overlayFileFor =
-                name:
-                let
-                    entryType = overlayEntries.${name};
-                    path = overlaysDir + "/${name}";
-                in
-                if entryType == "regular" && builtins.match ".*\\.nix" name != null then
-                    path
-                else if entryType == "directory" && builtins.pathExists (path + "/default.nix") then
-                    path + "/default.nix"
-                else
-                    null;
-
-            overlayNames = builtins.filter (name: overlayFileFor name != null) (
-                builtins.attrNames overlayEntries
-            );
-        in
-        composeManyExtensions (map (name: import (overlayFileFor name)) overlayNames);
-
     overlays = [
         packageOverlay
-        localOverlay
         multiverseOverlay
     ];
+
+    # Publish <root>/overlays/foo.nix and <root>/overlays/foo/default.nix as
+    # flake.overlays.foo.
+    namedOverlays =
+        let
+            overlaysDir = ../overlays;
+            isOverlay =
+                name: type:
+                (type == "regular" && hasSuffix ".nix" name)
+                || (type == "directory" && builtins.pathExists (overlaysDir + "/${name}/default.nix"));
+        in
+        mapAttrs' (name: _: nameValuePair (removeSuffix ".nix" name) (import (overlaysDir + "/${name}"))) (
+            filterAttrs isOverlay (builtins.readDir overlaysDir)
+        );
 in
 {
     flake = {
-        overlays.default = composeManyExtensions overlays;
+        overlays = namedOverlays // {
+            default = composeManyExtensions overlays;
+        };
 
         # pkgs.local can hold pkgs-scoped helpers alongside packages. Flake package
         # outputs must stay derivations so `nix flake show` and `nix build` see a

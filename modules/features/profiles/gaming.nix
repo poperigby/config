@@ -1,4 +1,4 @@
-{ den, ... }:
+{ config, den, ... }:
 {
     flake-file.inputs.erosanix = {
         url = "github:emmanuelrosa/erosanix";
@@ -42,6 +42,8 @@
             };
 
         nixos = {
+            nixpkgs.overlays = [ config.flake.overlays.doomrunner ];
+
             boot.kernel.sysctl = {
                 "vm.max_map_count" = 2147483642;
                 "gpu_sched.sched_policy" = 0;
