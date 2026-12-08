@@ -75,7 +75,6 @@
             programs._.gpu-screen-recorder.niri
             (services._.ludusavi {
                 settings = {
-                    manifest.url = "https://raw.githubusercontent.com/mtkennerly/ludusavi-manifest/master/data/manifest.yaml";
                     roots = [
                         {
                             path = "~/.local/share/Steam";
@@ -104,8 +103,6 @@
                             files = [ "~/.config/gzdoom/savegames" ];
                         }
                     ];
-                    backup.path = "~/.local/state/backups/ludusavi";
-                    restore.path = "~/.local/state/backups/ludusavi";
                 };
             })
         ];
