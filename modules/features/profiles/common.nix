@@ -19,6 +19,7 @@
             programs._.jujutsu
             programs._.neovim
             programs._.nix
+            programs._.ouch
             programs._.starship
             programs._.television
             programs._.yazi
@@ -97,7 +98,6 @@
                         nix-init
                         nixfmt
                         nurl
-                        ouch
                         parted
                         pciutils
                         rename
