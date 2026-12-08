@@ -65,6 +65,12 @@ in
             url = "github:emmanuelrosa/erosanix";
             inputs.nixpkgs.follows = "nixpkgs";
         };
+
+        # Rust toolchains with prebuilt standard libraries for other targets (larp's Windows MSVC build).
+        fenix = {
+            url = "github:nix-community/fenix";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
     };
 
     flake = {
@@ -80,7 +86,10 @@ in
             let
                 pkgs = import inputs.nixpkgs {
                     inherit system overlays;
-                    config.allowUnfree = true;
+                    config = {
+                        allowUnfree = true;
+                        microsoftVisualStudioLicenseAccepted = true;
+                    };
                 };
             in
             filterAttrs (_: isDerivation) pkgs.local
