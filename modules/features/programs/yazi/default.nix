@@ -1,6 +1,9 @@
-{ ... }:
+{ den, ... }:
 {
     den.aspects.programs.provides.yazi = {
+        # The ouch plugin runs pkgs.ouch.
+        includes = [ den.aspects.programs._.ouch ];
+
         homeManager =
             { lib, pkgs, ... }:
             let
