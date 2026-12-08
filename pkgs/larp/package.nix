@@ -45,13 +45,13 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
     pname = "larp";
-    version = "1.2.4-linux";
+    version = "1.2.6-linux-rc.2";
 
     src = fetchFromGitHub {
         owner = "larpcity";
         repo = "larp";
         tag = "v${finalAttrs.version}";
-        hash = "sha256-SN6Qzxq2tY6UZ1M5sZijqsguiYpZasSNgtMiTj5JBZg=";
+        hash = "sha256-C/Al4wZTzEdxRc1LGdwg3Z4sk1ccgwh/3aju4mLvxJs=";
     };
 
     cargoDeps = rustPlatform.fetchCargoVendor {
