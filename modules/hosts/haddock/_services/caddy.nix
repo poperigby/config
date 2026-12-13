@@ -46,7 +46,22 @@ in
                     output file /var/log/caddy/crowdsec.log {
                         mode 0640
                     }
-                    format json
+                    # Clients such as Jellyfin's web UI put credentials in query strings and
+                    # custom headers, which Caddy doesn't redact on its own.
+                    format filter {
+                        wrap json
+                        fields {
+                            request>uri query {
+                                replace api_key REDACTED
+                                replace ApiKey REDACTED
+                                replace apikey REDACTED
+                                replace access_token REDACTED
+                            }
+                            request>headers>X-Emby-Token replace REDACTED
+                            request>headers>X-Emby-Authorization replace REDACTED
+                            request>headers>X-Mediabrowser-Token replace REDACTED
+                        }
+                    }
                 }
             '';
     };

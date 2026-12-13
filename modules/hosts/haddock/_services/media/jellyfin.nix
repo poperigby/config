@@ -5,6 +5,8 @@
 }:
 
 let
+    inherit (config) nixflix;
+
     # scale_vulkan requires a shader compiler at build time.
     jellyfinFfmpeg = pkgs.jellyfin-ffmpeg.overrideAttrs (old: {
         nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.glslang ];
@@ -27,6 +29,14 @@ in
             enable = true;
             package = pkgs.jellyfin.override { jellyfin-ffmpeg = jellyfinFfmpeg; };
             apiKey._secret = config.sops.secrets."haddock/jellyfin/api_key".path;
+            # Caddy runs outside of Nixflix, so Jellyfin has to be told to trust its forwarded client IPs.
+            # Without this every client appears as loopback, which collapses the SSO plugin's per-IP rate
+            # limits into one shared counter and makes remote clients count as local.
+            network.knownProxies = [ "127.0.0.1" ];
+            # The Radeon (Polaris) encodes and decodes H.264 through VAAPI. Frigate shares the same render node.
+            encoding.hardwareAccelerationType = "vaapi";
+            # Needed for the SSO plugin's Quick Connect flow on TVs and other native clients
+            system.quickConnectAvailable = true;
             # Nixflix requires an administrator, and this doubles as the local break-glass account
             # if SSO is unavailable. Existing users are left alone while `mutable` is true.
             users.jellyfin-admin = {
@@ -101,6 +111,7 @@ in
 
         # The arrs run in the VPN namespace and can't reach Jellyfin on the host's loopback.
         # Jellyfin rescans its libraries on its own instead.
+        # TODO: I should be able to make this work
         notif.jellyfin = {
             sonarr.enable = false;
             radarr.enable = false;
@@ -109,38 +120,45 @@ in
 
     services = {
         caddy.virtualHosts."media.haddock.cc".extraConfig = ''
-            # Jellyfin uses its own non-standard `MediaBrowser` Authorization
-            # scheme. Do not send that header to Authelia: recent Authelia
-            # versions reject unknown schemes instead of falling back to the
-            # session cookie. `forward_auth` operates on a cloned request, so
-            # the original Authorization header is still sent to Jellyfin.
-            forward_auth :9091 {
-                uri /api/authz/forward-auth
-                header_up -Authorization
-                copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+            # Password sign-in is only reachable from the LAN. Remote users sign in through SSO or Quick Connect.
+            @password_auth {
+                # The trailing wildcard also covers a trailing slash, which Jellyfin's router accepts
+                path */Users/AuthenticateByName*
+                not remote_ip 192.168.1.0/24
             }
+            respond @password_auth 403
+
             reverse_proxy :8096
         '';
-        authelia.oidcClients.haddock = [
-            {
-                client_name = "Jellyfin";
-                client_id = config.sops.placeholder.jellyfin-oidc-client-id_authelia;
-                client_secret = config.sops.placeholder."haddock/jellyfin/oidc_client_secret/authelia";
-                public = false;
-                authorization_policy = "one_factor";
-                require_pkce = true;
-                pkce_challenge_method = "S256";
-                redirect_uris = [ "https://media.haddock.cc/sso/OIDC/Callback/authelia" ];
-                scopes = [
-                    "openid"
-                    "profile"
-                    "email"
-                    "groups"
-                ];
-                userinfo_signed_response_alg = "none";
-                token_endpoint_auth_method = "client_secret_basic";
-            }
-        ];
+        authelia = {
+            instances.haddock.settings.access_control.rules = [
+                {
+                    # Jellyfin handles authentication itself, with SSO through Authelia's OIDC provider.
+                    domain = "media.haddock.cc";
+                    policy = "bypass";
+                }
+            ];
+            oidcClients.haddock = [
+                {
+                    client_name = "Jellyfin";
+                    client_id = config.sops.placeholder.jellyfin-oidc-client-id_authelia;
+                    client_secret = config.sops.placeholder."haddock/jellyfin/oidc_client_secret/authelia";
+                    public = false;
+                    authorization_policy = "one_factor";
+                    require_pkce = true;
+                    pkce_challenge_method = "S256";
+                    redirect_uris = [ "https://media.haddock.cc/sso/OIDC/Callback/authelia" ];
+                    scopes = [
+                        "openid"
+                        "profile"
+                        "email"
+                        "groups"
+                    ];
+                    userinfo_signed_response_alg = "none";
+                    token_endpoint_auth_method = "client_secret_basic";
+                }
+            ];
+        };
     };
 
     # Enable hardware acceleration
@@ -150,6 +168,22 @@ in
         # Needed for hardware acceleration
         jellyfinFfmpeg
     ];
+
+    # The plugins run in-process, so confine what a compromised one can reach. Nixflix already sets the
+    # privilege, namespace and syscall restrictions. The media library is read-only to Jellyfin: the
+    # *arrs manage its files, and Jellyfin only needs its own state.
+    systemd.services.jellyfin.serviceConfig = {
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        ProtectProc = "invisible";
+        CapabilityBoundingSet = "";
+        ReadWritePaths = with nixflix.jellyfin; [
+            dataDir
+            configDir
+            cacheDir
+            logDir
+        ];
+    };
 
     users.users.jellyfin.extraGroups = [
         # Let's Jellyfin's user access rendering devices
