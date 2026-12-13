@@ -68,7 +68,7 @@
                     name = "local/auditd-postexploit-rm";
                     description = "Detect bursts of rm executions from one parent process";
                     filter = "evt.Meta.log_type == 'execve' && evt.Meta.comm == 'rm'";
-                    groupby = "evt.Meta.ppid";
+                    groupby = "evt.Meta.ppid + ':' + evt.Meta.uid";
                     leakspeed = "1s";
                     capacity = 5;
                     blackhole = "1m";
@@ -91,7 +91,7 @@
                     name = "local/auditd-postexploit-pkill";
                     description = "Detect bursts of pkill executions from one parent process";
                     filter = "evt.Meta.log_type == 'execve' && evt.Meta.comm == 'pkill'";
-                    groupby = "evt.Meta.ppid";
+                    groupby = "evt.Meta.ppid + ':' + evt.Meta.uid";
                     leakspeed = "1s";
                     capacity = 5;
                     blackhole = "1m";
@@ -114,7 +114,7 @@
                     name = "local/auditd-base64-exec-behavior";
                     description = "Detect a process invoking base64 and an interpreter in sequence";
                     filter = "evt.Meta.log_type == 'execve'";
-                    groupby = "evt.Meta.ppid";
+                    groupby = "evt.Meta.ppid + ':' + evt.Meta.uid";
                     condition = ''
                         any(queue.Queue, { .Meta.comm == 'base64' }) &&
                         any(queue.Queue, { .Meta.exe matches '/bin/(sh|bash|dash|zsh|perl|python[0-9.]*)$' })
@@ -141,7 +141,7 @@
                     name = "local/auditd-postexploit-exec-from-net";
                     description = "Detect a process downloading with curl/wget and then executing";
                     filter = "evt.Meta.log_type == 'execve'";
-                    groupby = "evt.Meta.ppid";
+                    groupby = "evt.Meta.ppid + ':' + evt.Meta.uid";
                     # Executables resolve to their real path, so system
                     # programs live in the store or the setuid wrapper
                     # directory. Anything else was placed on disk at runtime.
