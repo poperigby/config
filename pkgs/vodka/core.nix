@@ -4,22 +4,17 @@
     fetchFromGitHub,
     inputs,
     makeRustPlatform,
-    makeWrapper,
     bashInteractive,
-    cabextract,
-    coreutils,
-    curl,
     directx-shader-compiler,
-    findutils,
-    gnugrep,
-    gnused,
     llvmPackages,
-    umu-launcher,
     windows,
-    winetricks,
+    # Builds the `diag` profile with the `diagnostics` feature, which lets
+    # LARP_LOG raise the log level past info.
+    diagnostics ? false,
 }:
 
 let
+    profile = if diagnostics then "diag" else "release";
     target = "x86_64-pc-windows-msvc";
     targetEnv = lib.replaceStrings [ "-" ] [ "_" ] target;
 
@@ -44,19 +39,19 @@ let
     msvcFlags = "/vctoolsdir ${sdk}/crt /winsdkdir ${sdk}/sdk";
 in
 stdenv.mkDerivation (finalAttrs: {
-    pname = "larp";
-    version = "1.2.6-linux-rc.2";
+    pname = "vodka-core";
+    version = "0.7.1-linux-amd.1";
 
     src = fetchFromGitHub {
-        owner = "larpcity";
-        repo = "larp";
+        owner = "Mhyster";
+        repo = "vodka-linux-amd";
         tag = "v${finalAttrs.version}";
-        hash = "sha256-C/Al4wZTzEdxRc1LGdwg3Z4sk1ccgwh/3aju4mLvxJs=";
+        hash = "sha256-vkmuFYum6Kf5p/9spcco+p4P6DUXZtvdSn/VedHnxTo=";
     };
 
     cargoDeps = rustPlatform.fetchCargoVendor {
         inherit (finalAttrs) pname version src;
-        hash = "sha256-oKIfdzevGqZYJByB7OP+KC1jUnK22OvMX7a5jfQD/Ko=";
+        hash = "sha256-3vuUENn/jR9z6Wq8UgOBDxyTb9A+ocbhQwL2DN0wTFw=";
     };
 
     nativeBuildInputs = [
@@ -66,7 +61,6 @@ stdenv.mkDerivation (finalAttrs: {
         llvmPackages.lld
         llvmPackages.llvm
         directx-shader-compiler
-        makeWrapper
     ];
 
     # The Linux scripts call compgen, which only bashInteractive provides; patchShebangs resolves bash from buildInputs.
@@ -74,9 +68,25 @@ stdenv.mkDerivation (finalAttrs: {
         bashInteractive
     ];
 
-    # winetricks runs through umu, inside the Steam runtime with the Proton build
-    # that owns the prefix, so setup needs no Wine on the host. umu links pfx to
-    # the prefix root, so WINEPREFIX names the same prefix as $WINEPREFIX/pfx.
+    # Each patch below works around a mismatch between upstream's assumptions and
+    # this package. On every version bump, check whether the upstream code the
+    # patch touches still exists as described, and drop the patch if upstream
+    # fixed it. patches/ has the diffs.
+    patches = [
+        # Upstream's linux/common.sh reuses an existing ~/.local/share/larp/pfx
+        # when there is one. VODKA gets its own prefix, so the fallback is removed.
+        # Drop it if upstream stops reusing the larp prefix, or if sharing one is
+        # wanted again.
+        ./patches/dedicated-prefix-core.patch
+    ];
+
+    # Upstream's setup.sh runs winetricks (and so a host Wine) to install
+    # d3dcompiler_47. A host Wine is not on PATH here, and the prefix belongs to
+    # Proton. Drop this if setup.sh runs it through umu-run itself, or if the
+    # launcher's PC Setup installs d3dcompiler_47.
+    # umu runs it inside the Steam runtime with the Proton build that owns the
+    # prefix, so setup needs no Wine on the host. umu links pfx to the prefix
+    # root, so WINEPREFIX names the same prefix as $WINEPREFIX/pfx.
     postPatch = ''
         substituteInPlace linux/setup.sh \
             --replace-fail \
@@ -108,7 +118,8 @@ stdenv.mkDerivation (finalAttrs: {
         cargo build \
             --offline \
             --frozen \
-            --release \
+            --profile ${profile} \
+            ${lib.optionalString diagnostics "--features diagnostics"} \
             --package larp \
             --target ${target} \
             --jobs "$NIX_BUILD_CORES"
@@ -116,51 +127,18 @@ stdenv.mkDerivation (finalAttrs: {
         runHook postBuild
     '';
 
-    # run.sh falls back to bin/larp.exe and bin/shader-replace under the
-    # repository root, which is the layout of a release package.
+    # The release package layout: run.sh finds vodka.exe and shader-replace
+    # beside linux/, under the directory marked by .larp-root.
     installPhase = ''
         runHook preInstall
 
-        appDir="$out/share/larp"
-        mkdir -p "$appDir/bin" "$appDir/linux" "$out/bin"
+        mkdir -p "$out/linux"
 
-        cp target/${target}/release/larp.exe "$appDir/bin/"
-        cp -r target/shader-replace "$appDir/bin/"
-        cp linux/common.sh linux/run.sh linux/setup.sh linux/config.example.env "$appDir/linux/"
-        cp .larp-root rust-toolchain.toml "$appDir/"
-
-        # The scripts let the environment override linux.env, so a session-wide
-        # Wine prefix or Wine install would replace larp's Proton prefix. The
-        # wrappers clear those; linux.env still sets WINEPREFIX for larp alone.
-        for script in run setup; do
-            makeWrapper "$appDir/linux/$script.sh" "$out/bin/larp-$script" \
-                --unset WINEPREFIX \
-                --unset WINEARCH \
-                --unset WINELOADER \
-                --unset WINESERVER \
-                --unset WINEDLLPATH \
-                --prefix PATH : ${
-                    lib.makeBinPath [
-                        cabextract
-                        coreutils
-                        curl
-                        findutils
-                        gnugrep
-                        gnused
-                        umu-launcher
-                        winetricks
-                    ]
-                }
-        done
+        cp target/${target}/${profile}/vodka.exe "$out/"
+        cp -r target/shader-replace "$out/"
+        cp linux/common.sh linux/run.sh linux/setup.sh linux/config.example.env "$out/linux/"
+        cp .larp-root rust-toolchain.toml LICENSE "$out/"
 
         runHook postInstall
     '';
-
-    meta = {
-        description = "Xbox Series to Windows D3D12 compatibility layer";
-        homepage = "https://github.com/larpcity/larp";
-        license = lib.licenses.gpl3Plus;
-        mainProgram = "larp-run";
-        platforms = [ "x86_64-linux" ];
-    };
 })

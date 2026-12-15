@@ -1,0 +1,19 @@
+diff --git i/linux/common.sh w/linux/common.sh
+index 0b30074..d5c3804 100755
+--- i/linux/common.sh
++++ w/linux/common.sh
+@@ -113,13 +113,7 @@ vodka_load_config() {
+   fi
+ 
+   if [[ -z "${WINEPREFIX:-}" ]]; then
+-    if [[ -f "$LARP_LINUX_DATA/pfx/pfx/system.reg" ]]; then
+-      WINEPREFIX="$LARP_LINUX_DATA/pfx"
+-    elif [[ -f "${XDG_DATA_HOME:-$HOME/.local/share}/larp/pfx/pfx/system.reg" ]]; then
+-      WINEPREFIX="${XDG_DATA_HOME:-$HOME/.local/share}/larp/pfx"
+-    else
+-      WINEPREFIX="$LARP_LINUX_DATA/pfx"
+-    fi
++    WINEPREFIX="$LARP_LINUX_DATA/pfx"
+   fi
+   export WINEPREFIX
+   if vodka_is_inside_repo "$WINEPREFIX" "$repo_root"; then

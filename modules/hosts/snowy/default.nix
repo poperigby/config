@@ -102,6 +102,10 @@
                             name = "GZDoom";
                             files = [ "~/.config/gzdoom/savegames" ];
                         }
+                        {
+                            name = "Grand Theft Auto VI";
+                            files = [ "~/.local/share/vodka/data" ];
+                        }
                     ];
                 };
             })
