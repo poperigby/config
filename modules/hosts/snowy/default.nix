@@ -73,6 +73,7 @@
             # Gaming
             gaming._.morrowind
             programs._.gpu-screen-recorder.niri
+            programs._.pengvin
             (services._.ludusavi {
                 settings = {
                     roots = [
@@ -104,7 +105,7 @@
                         }
                         {
                             name = "Grand Theft Auto VI";
-                            files = [ "~/.local/share/vodka/data" ];
+                            files = [ "~/.local/share/PengVIn/saves" ];
                         }
                     ];
                 };

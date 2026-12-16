@@ -3,7 +3,6 @@
     den.aspects.gaming = {
         includes = with den.aspects; [
             programs._.gpu-screen-recorder
-            programs._.vodka
             programs._.mangohud
             programs._.steam
             programs._.wolvenkit
