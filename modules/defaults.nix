@@ -65,8 +65,9 @@ in
                 {
                     imports = [
                         inputs.disko.nixosModules.disko
-                        inputs.private-config.nixosModules.default
                         inputs.ucodenix.nixosModules.default
+
+                        (inputs.private-config.lib.mkNixosModule host.hostName)
                     ];
 
                     _module.args = moduleArgs;

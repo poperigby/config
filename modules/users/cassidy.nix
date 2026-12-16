@@ -14,11 +14,17 @@
                 ...
             }:
             {
-                hashedPasswordFile = config.sops.secrets."common/users/cassidy/password".path;
+                hashedPasswordFile = config.sops.secrets."users/cassidy/password".path;
                 description = privateInfo.cassidy.name;
             };
 
-        nixos.sops.secrets."common/users/cassidy/password".neededForUsers = true;
+        nixos =
+            { lib, ... }:
+            {
+                sops.secrets = lib.local.commonSecrets.declare {
+                    "users/cassidy/password".neededForUsers = true;
+                };
+            };
 
     };
 
@@ -26,23 +32,27 @@
         # Mail, calendar, and contact account definitions for hosts that use them.
         homeManager =
             {
-                config,
+                lib,
+                osConfig,
                 privateInfo,
                 ...
             }:
+            let
+                secretPath = lib.local.userSecrets.path osConfig "cassidy";
+            in
             {
                 accounts = {
                     calendar.accounts.cassidy.remote = {
                         type = "caldav";
                         url = "https://dav.haddock.cc/caldav/principal/cassidy/default/";
                         userName = "cassidy";
-                        passwordCommand = "cat " + config.sops.secrets."common/users/cassidy/dav/password".path;
+                        passwordCommand = "cat " + secretPath "dav/password";
                     };
                     contact.accounts.cassidy.remote = {
                         type = "carddav";
                         url = "https://dav.haddock.cc/carddav/principal/cassidy/default/";
                         userName = "cassidy";
-                        passwordCommand = "cat " + config.sops.secrets."common/users/cassidy/dav/password".path;
+                        passwordCommand = "cat " + secretPath "dav/password";
                     };
                     email.accounts.cassidy = rec {
                         primary = true;
@@ -55,7 +65,7 @@
                                 address = privateInfo.cassidy.email;
                             }
                         ];
-                        passwordCommand = "cat " + config.sops.secrets."common/users/cassidy/email/password".path;
+                        passwordCommand = "cat " + secretPath "email/password";
 
                         userName = address;
                         imap = {
@@ -69,10 +79,15 @@
                     };
                 };
 
-                sops.secrets = {
-                    "common/users/cassidy/email/password" = { };
-                    "common/users/cassidy/dav/password" = { };
-                };
+            };
+
+        nixos =
+            { lib, ... }:
+            {
+                sops.secrets = lib.local.userSecrets.declare "cassidy" [
+                    "email/password"
+                    "dav/password"
+                ];
             };
     };
 }

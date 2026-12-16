@@ -14,7 +14,7 @@ let
     };
 
     secret = name: {
-        _secret = config.sops.secrets."haddock/${name}".path;
+        _secret = config.sops.secrets."${name}".path;
     };
 in
 {
@@ -148,16 +148,16 @@ in
     };
 
     sops.secrets = {
-        "haddock/prowlarr/api_key" = { };
-        "haddock/prowlarr/indexers/aither/api_key" = { };
-        "haddock/prowlarr/indexers/blutopia/api_key" = { };
-        "haddock/prowlarr/indexers/lst/api_key" = { };
-        "haddock/prowlarr/indexers/milkie/api_key" = { };
-        "haddock/prowlarr/indexers/myanonamouse/id" = { };
-        "haddock/prowlarr/indexers/retroflix/email" = { };
-        "haddock/prowlarr/indexers/retroflix/password" = { };
-        "haddock/radarr/api_key" = { };
-        "haddock/sonarr/api_key" = { };
-        # "haddock/seerr/api_key" = { };
+        "prowlarr/api_key" = { };
+        "prowlarr/indexers/aither/api_key" = { };
+        "prowlarr/indexers/blutopia/api_key" = { };
+        "prowlarr/indexers/lst/api_key" = { };
+        "prowlarr/indexers/milkie/api_key" = { };
+        "prowlarr/indexers/myanonamouse/id" = { };
+        "prowlarr/indexers/retroflix/email" = { };
+        "prowlarr/indexers/retroflix/password" = { };
+        "radarr/api_key" = { };
+        "sonarr/api_key" = { };
+        # "seerr/api_key" = { };
     };
 }

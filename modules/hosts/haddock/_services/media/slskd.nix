@@ -13,7 +13,7 @@ let
     netns = slskd.vpn.namespace;
 
     secret = name: {
-        _secret = config.sops.secrets."haddock/slskd/${name}".path;
+        _secret = config.sops.secrets."slskd/${name}".path;
     };
 in
 {
@@ -70,7 +70,7 @@ in
         wantedBy = [ "multi-user.target" ];
         environment = {
             SLSKD_HOST = "http://${slskd.connectionAddress}:${toString slskd.settings.web.port}";
-            SLSKD_API_KEY_FILE = config.sops.secrets."haddock/slskd/api_key".path;
+            SLSKD_API_KEY_FILE = config.sops.secrets."slskd/api_key".path;
             VPN_INTERFACE = "${netns}0";
         };
         serviceConfig = {
@@ -91,7 +91,7 @@ in
                 [Interface]
                 # Key for Haddock slskd
                 # NAT-PMP (Port Forwarding) = on
-                PrivateKey = ${config.sops.placeholder."haddock/protonvpn/slskd_private_key"}
+                PrivateKey = ${config.sops.placeholder."protonvpn/slskd_private_key"}
                 Address = 10.2.0.2/32, 2a07:b944::2:2/128
                 DNS = 10.2.0.1, 2a07:b944::2:1
 
@@ -104,10 +104,10 @@ in
             '';
 
         secrets = {
-            "haddock/slskd/admin_password" = { };
-            "haddock/slskd/api_key" = { };
-            "haddock/slskd/soulseek_password" = { };
-            "haddock/protonvpn/slskd_private_key" = { };
+            "slskd/admin_password" = { };
+            "slskd/api_key" = { };
+            "slskd/soulseek_password" = { };
+            "protonvpn/slskd_private_key" = { };
         };
     };
 }

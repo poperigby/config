@@ -1,7 +1,12 @@
 { ... }:
 {
     den.aspects.services.provides.postfix.nixos =
-        { config, privateInfo, ... }:
+        {
+            config,
+            lib,
+            privateInfo,
+            ...
+        }:
         let
             email = privateInfo.poperigby.email;
             postfix = config.services.postfix;
@@ -37,9 +42,11 @@
                             ${toString postfix.settings.main.relayhost} ${email}:${smtpPassword}
                         '';
                 };
-                secrets.smtp-password_postfix = {
-                    owner = postfix.user;
-                    key = "common/users/cassidy/email/password";
+                secrets = lib.local.commonSecrets.declare {
+                    smtp-password_postfix = {
+                        owner = postfix.user;
+                        key = "users/cassidy/email/password";
+                    };
                 };
             };
         };

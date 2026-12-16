@@ -48,8 +48,8 @@
                 in
                 {
                     services.restic.backups.${name} = {
-                        repositoryFile = config.sops.secrets."${hostName}/restic/${name}/url".path;
-                        passwordFile = config.sops.secrets."${hostName}/restic/${name}/password".path;
+                        repositoryFile = config.sops.secrets."restic/${name}/url".path;
+                        passwordFile = config.sops.secrets."restic/${name}/password".path;
                         initialize = true;
                         pruneOpts = [
                             "--keep-daily 14"
@@ -120,8 +120,8 @@
                     };
 
                     sops.secrets = {
-                        "${hostName}/restic/${name}/url" = { };
-                        "${hostName}/restic/${name}/password" = { };
+                        "restic/${name}/url" = { };
+                        "restic/${name}/password" = { };
                     };
                 };
         };

@@ -134,15 +134,15 @@ in
                     };
                     settingsFiles = [ config.sops.templates.authelia-oidc-clients.path ];
                     secrets = with config.sops; {
-                        jwtSecretFile = secrets."haddock/authelia/jwt_secret".path;
-                        oidcIssuerPrivateKeyFile = secrets."haddock/authelia/jwks".path;
-                        oidcHmacSecretFile = secrets."haddock/authelia/hmac_secret".path;
-                        sessionSecretFile = secrets."haddock/authelia/session_secret".path;
-                        storageEncryptionKeyFile = secrets."haddock/authelia/storage_encryption_key".path;
+                        jwtSecretFile = secrets."authelia/jwt_secret".path;
+                        oidcIssuerPrivateKeyFile = secrets."authelia/jwks".path;
+                        oidcHmacSecretFile = secrets."authelia/hmac_secret".path;
+                        sessionSecretFile = secrets."authelia/session_secret".path;
+                        storageEncryptionKeyFile = secrets."authelia/storage_encryption_key".path;
                     };
                     environmentVariables = with config.sops; {
                         AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD_FILE =
-                            secrets."haddock/authelia/lldap_authelia_password".path;
+                            secrets."authelia/lldap_authelia_password".path;
                         AUTHELIA_NOTIFIER_SMTP_PASSWORD_FILE = secrets.smtp-password_authelia.path;
                     };
                 };
@@ -206,16 +206,18 @@ in
                 restartUnits = [ "${authelia}.service" ];
             };
             secrets = {
-                "haddock/authelia/hmac_secret".owner = authelia;
-                "haddock/authelia/jwks".owner = authelia;
-                "haddock/authelia/jwt_secret".owner = authelia;
-                "haddock/authelia/session_secret".owner = authelia;
-                "haddock/authelia/storage_encryption_key".owner = authelia;
+                "authelia/hmac_secret".owner = authelia;
+                "authelia/jwks".owner = authelia;
+                "authelia/jwt_secret".owner = authelia;
+                "authelia/session_secret".owner = authelia;
+                "authelia/storage_encryption_key".owner = authelia;
                 # The password for the `authelia` LLDAP user
-                "haddock/authelia/lldap_authelia_password".owner = authelia;
+                "authelia/lldap_authelia_password".owner = authelia;
+            }
+            // lib.local.commonSecrets.declare {
                 smtp-password_authelia = {
                     owner = authelia;
-                    key = "common/users/cassidy/email/password";
+                    key = "users/cassidy/email/password";
                 };
             };
         };

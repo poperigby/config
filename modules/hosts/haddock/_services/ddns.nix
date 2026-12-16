@@ -48,14 +48,14 @@ in
         templates.ddns-config = {
             content = ''
                 PORKBUN_DOMAIN=haddock.cc
-                PORKBUN_API_KEY=${config.sops.placeholder."haddock/ddns/porkbun_api_key"}
-                PORKBUN_SECRET_API_KEY=${config.sops.placeholder."haddock/ddns/porkbun_api_secret_key"}
+                PORKBUN_API_KEY=${config.sops.placeholder."ddns/porkbun_api_key"}
+                PORKBUN_SECRET_API_KEY=${config.sops.placeholder."ddns/porkbun_api_secret_key"}
             '';
             owner = user;
         };
         secrets = {
-            "haddock/ddns/porkbun_api_key".owner = user;
-            "haddock/ddns/porkbun_api_secret_key".owner = user;
+            "ddns/porkbun_api_key".owner = user;
+            "ddns/porkbun_api_secret_key".owner = user;
         };
     };
 }

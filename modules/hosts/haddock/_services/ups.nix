@@ -59,11 +59,11 @@ in
         upsd.listen = [ { address = "0.0.0.0"; } ];
         users = {
             haddock = {
-                passwordFile = config.sops.secrets."haddock/ups/primary_password".path;
+                passwordFile = config.sops.secrets."ups/primary_password".path;
                 upsmon = "primary";
             };
             snowy = {
-                passwordFile = config.sops.secrets."common/ups/password".path;
+                passwordFile = config.sops.secrets."ups/password".path;
                 upsmon = "secondary";
             };
         };
@@ -120,14 +120,14 @@ in
     networking.firewall.interfaces.enp10s0.allowedTCPPorts = [ 3493 ];
 
     sops.secrets = {
-        "haddock/ups/primary_password" = {
+        "ups/primary_password" = {
             restartUnits = [
                 "upsd.service"
                 "upsmon.service"
             ];
         };
-        "common/ups/password" = {
-            restartUnits = [ "upsd.service" ];
-        };
+    }
+    // lib.local.commonSecrets.declare {
+        "ups/password".restartUnits = [ "upsd.service" ];
     };
 }

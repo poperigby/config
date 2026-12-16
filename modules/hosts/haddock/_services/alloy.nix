@@ -118,10 +118,10 @@
     };
 
     sops = {
-        secrets."haddock/grafana/loki/token" = { };
+        secrets."grafana/loki/token" = { };
         templates.alloy-loki-environment = {
             content = ''
-                GRAFANA_CLOUD_API_KEY=${config.sops.placeholder."haddock/grafana/loki/token"}
+                GRAFANA_CLOUD_API_KEY=${config.sops.placeholder."grafana/loki/token"}
             '';
             restartUnits = [ "alloy.service" ];
         };

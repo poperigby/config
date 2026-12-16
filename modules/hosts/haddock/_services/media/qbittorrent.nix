@@ -120,7 +120,7 @@ in
                 Restart = "on-failure";
                 StateDirectory = "mousehole";
                 DynamicUser = true;
-                LoadCredential = "mam_id:${config.sops.secrets."haddock/mousehole/id".path}";
+                LoadCredential = "mam_id:${config.sops.secrets."mousehole/id".path}";
             };
             vpnConfinement = {
                 enable = true;
@@ -130,5 +130,5 @@ in
     };
 
     # A MAM session with dynamic seedbox updates enabled
-    sops.secrets."haddock/mousehole/id" = { };
+    sops.secrets."mousehole/id" = { };
 }

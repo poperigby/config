@@ -81,14 +81,14 @@ in
     sops = {
         templates.caddy-secrets = {
             content = ''
-                PORKBUN_API_KEY="${config.sops.placeholder."haddock/caddy/porkbun_api_key"}"
-                PORKBUN_API_SECRET_KEY="${config.sops.placeholder."haddock/caddy/porkbun_api_secret_key"}"
+                PORKBUN_API_KEY="${config.sops.placeholder."caddy/porkbun_api_key"}"
+                PORKBUN_API_SECRET_KEY="${config.sops.placeholder."caddy/porkbun_api_secret_key"}"
             '';
             owner = cfg.user;
         };
         secrets = {
-            "haddock/caddy/porkbun_api_key".owner = cfg.user;
-            "haddock/caddy/porkbun_api_secret_key".owner = cfg.user;
+            "caddy/porkbun_api_key".owner = cfg.user;
+            "caddy/porkbun_api_secret_key".owner = cfg.user;
         };
     };
 }

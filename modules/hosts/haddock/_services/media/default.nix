@@ -40,7 +40,7 @@
                 # Moderate NAT = off
                 # NAT-PMP (Port Forwarding) = on
                 # VPN Accelerator = off
-                PrivateKey = ${config.sops.placeholder."haddock/protonvpn/private_key"}
+                PrivateKey = ${config.sops.placeholder."protonvpn/private_key"}
                 Address = 10.2.0.2/32, 2a07:b944::2:2/128
                 DNS = 10.2.0.1, 2a07:b944::2:1
 
@@ -54,6 +54,6 @@
                 # Endpoint = [2a0d:5600:8:113::10]:51820
                 PersistentKeepalive = 25
             '';
-        secrets."haddock/protonvpn/private_key" = { };
+        secrets."protonvpn/private_key" = { };
     };
 }

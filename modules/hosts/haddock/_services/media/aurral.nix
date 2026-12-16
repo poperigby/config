@@ -6,7 +6,7 @@ let
     inherit (config) nixflix;
 
     secret = name: {
-        _secret = config.sops.secrets."haddock/${name}".path;
+        _secret = config.sops.secrets."${name}".path;
     };
 in
 {
@@ -51,8 +51,8 @@ in
         authelia.oidcClients.haddock = [
             {
                 client_name = "Aurral";
-                client_id = config.sops.placeholder."haddock/aurral/oidc_client_id/authelia";
-                client_secret = config.sops.placeholder."haddock/aurral/oidc_client_secret/authelia";
+                client_id = config.sops.placeholder."aurral/oidc_client_id/authelia";
+                client_secret = config.sops.placeholder."aurral/oidc_client_secret/authelia";
                 authorization_policy = "one_factor";
                 redirect_uris = [ "https://${domain}/sso/callback" ];
                 scopes = [
@@ -65,15 +65,15 @@ in
     };
 
     sops.secrets = {
-        "haddock/aurral/api_key" = { };
-        "haddock/aurral/admin_password" = { };
+        "aurral/api_key" = { };
+        "aurral/admin_password" = { };
         # The same ID and secret are shared by Aurral and Authelia, which need different owners
-        "haddock/aurral/oidc_client_id/aurral".key = "haddock/aurral/oidc_client_id";
-        "haddock/aurral/oidc_client_id/authelia" = {
-            key = "haddock/aurral/oidc_client_id";
+        "aurral/oidc_client_id/aurral".key = "aurral/oidc_client_id";
+        "aurral/oidc_client_id/authelia" = {
+            key = "aurral/oidc_client_id";
             owner = "authelia-haddock";
         };
-        "haddock/aurral/oidc_client_secret/aurral" = { };
-        "haddock/aurral/oidc_client_secret/authelia".owner = "authelia-haddock";
+        "aurral/oidc_client_secret/aurral" = { };
+        "aurral/oidc_client_secret/authelia".owner = "authelia-haddock";
     };
 }

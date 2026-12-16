@@ -4,10 +4,16 @@
         user =
             { config, ... }:
             {
-                hashedPasswordFile = config.sops.secrets."common/users/julian/password".path;
+                hashedPasswordFile = config.sops.secrets."users/julian/password".path;
                 description = "Julian Wilson";
             };
 
-        nixos.sops.secrets."common/users/julian/password".neededForUsers = true;
+        nixos =
+            { lib, ... }:
+            {
+                sops.secrets = lib.local.commonSecrets.declare {
+                    "users/julian/password".neededForUsers = true;
+                };
+            };
     };
 }

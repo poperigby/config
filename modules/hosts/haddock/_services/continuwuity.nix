@@ -46,8 +46,7 @@ in
                     oauth.oidc = {
                         discovery_url = "https://auth.haddock.cc";
                         client_id = "continuwuity";
-                        client_secret_file =
-                            config.sops.secrets."haddock/continuwuity/oidc_client_secret/continuwuity".path;
+                        client_secret_file = config.sops.secrets."continuwuity/oidc_client_secret/continuwuity".path;
                         additional_scopes = [
                             "email"
                             "profile"
@@ -146,7 +145,7 @@ in
             {
                 client_name = "Continuwuity";
                 client_id = "continuwuity";
-                client_secret = config.sops.placeholder."haddock/continuwuity/oidc_client_secret/authelia";
+                client_secret = config.sops.placeholder."continuwuity/oidc_client_secret/authelia";
                 authorization_policy = "two_factor";
                 redirect_uris = [ "https://${matrixDomain}/_continuwuity/oidc/complete" ];
                 scopes = [
@@ -219,15 +218,15 @@ in
 
     sops = {
         secrets = {
-            "haddock/continuwuity/oidc_client_secret/continuwuity".owner = "continuwuity";
-            "haddock/continuwuity/oidc_client_secret/authelia".owner = "authelia-haddock";
-            "haddock/livekit/api_key" = { };
-            "haddock/livekit/api_secret" = { };
+            "continuwuity/oidc_client_secret/continuwuity".owner = "continuwuity";
+            "continuwuity/oidc_client_secret/authelia".owner = "authelia-haddock";
+            "livekit/api_key" = { };
+            "livekit/api_secret" = { };
         };
         templates =
             let
-                key = config.sops.placeholder."haddock/livekit/api_key";
-                secret = config.sops.placeholder."haddock/livekit/api_secret";
+                key = config.sops.placeholder."livekit/api_key";
+                secret = config.sops.placeholder."livekit/api_secret";
                 keyFile = ''
                     ${key}: ${secret}
                 '';

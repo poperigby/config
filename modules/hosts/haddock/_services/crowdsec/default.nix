@@ -21,7 +21,7 @@
                 config.api.server.online_client.credentials_path =
                     "/var/lib/crowdsec/data/online_api_credentials.yaml";
                 config.config_paths.simulation_path = "/etc/crowdsec/simulation.yaml";
-                console.enrollKeyFile = config.sops.secrets."haddock/crowdsec/enroll_key".path;
+                console.enrollKeyFile = config.sops.secrets."crowdsec/enroll_key".path;
                 acquisitions = [
                     {
                         labels.type = "authelia";
@@ -111,7 +111,7 @@
         RestartSec = "15min";
     };
 
-    sops.secrets."haddock/crowdsec/enroll_key".restartUnits = [
+    sops.secrets."crowdsec/enroll_key".restartUnits = [
         "crowdsec-setup.service"
     ];
 

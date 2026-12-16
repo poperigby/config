@@ -22,8 +22,8 @@ in
                     # Continuwuity delegates authentication to OIDC, which disables password login.
                     # The token comes from `!admin users issue-token`, which also created this device.
                     device_id = "02UxK6zh2z";
-                    access_token.file = config.sops.secrets."haddock/ledger_bot/matrix_access_token".path;
-                    store_passphrase.file = config.sops.secrets."haddock/ledger_bot/matrix_store_passphrase".path;
+                    access_token.file = config.sops.secrets."ledger_bot/matrix_access_token".path;
+                    store_passphrase.file = config.sops.secrets."ledger_bot/matrix_store_passphrase".path;
                 };
                 postgres = {
                     max_connections = 5;
@@ -48,11 +48,11 @@ in
     };
 
     sops.secrets = {
-        "haddock/ledger_bot/matrix_access_token" = {
+        "ledger_bot/matrix_access_token" = {
             owner = user;
             restartUnits = [ "ledger-bot.service" ];
         };
-        "haddock/ledger_bot/matrix_store_passphrase" = {
+        "ledger_bot/matrix_store_passphrase" = {
             owner = user;
             restartUnits = [ "ledger-bot.service" ];
         };

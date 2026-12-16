@@ -39,7 +39,7 @@ in
             {
                 client_name = "Rustical";
                 client_id = config.sops.placeholder.rustical-oidc-client-id_authelia;
-                client_secret = config.sops.placeholder."haddock/rustical/oidc_client_secret/authelia";
+                client_secret = config.sops.placeholder."rustical/oidc_client_secret/authelia";
                 public = false;
                 authorization_policy = "one_factor";
                 consent_mode = "implicit";
@@ -69,23 +69,21 @@ in
             content = # bash
                 ''
                     RUSTICAL_OIDC__CLIENT_ID="${config.sops.placeholder.rustical-oidc-client-id_rustical}"
-                    RUSTICAL_OIDC__CLIENT_SECRET="${
-                        config.sops.placeholder."haddock/rustical/oidc_client_secret/rustical"
-                    }" 
+                    RUSTICAL_OIDC__CLIENT_SECRET="${config.sops.placeholder."rustical/oidc_client_secret/rustical"}" 
                 '';
             owner = "rustical";
         };
         secrets = {
             rustical-oidc-client-id_rustical = {
-                key = "haddock/rustical/oidc_client_id";
+                key = "rustical/oidc_client_id";
                 owner = "rustical";
             };
             rustical-oidc-client-id_authelia = {
-                key = "haddock/rustical/oidc_client_id";
+                key = "rustical/oidc_client_id";
                 owner = "authelia-haddock";
             };
-            "haddock/rustical/oidc_client_secret/rustical".owner = "rustical";
-            "haddock/rustical/oidc_client_secret/authelia".owner = "authelia-haddock";
+            "rustical/oidc_client_secret/rustical".owner = "rustical";
+            "rustical/oidc_client_secret/authelia".owner = "authelia-haddock";
         };
     };
 }

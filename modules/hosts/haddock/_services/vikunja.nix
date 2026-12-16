@@ -36,7 +36,7 @@ in
                             name = "Authelia";
                             authurl = "https://auth.haddock.cc";
                             clientid.file = config.sops.secrets.vikunja-oidc-client-id_vikunja.path;
-                            clientsecret.file = config.sops.secrets."haddock/vikunja/oidc_client_secret/vikunja".path;
+                            clientsecret.file = config.sops.secrets."vikunja/oidc_client_secret/vikunja".path;
                             scope = "openid profile email";
                         };
                     };
@@ -50,7 +50,7 @@ in
                 {
                     client_name = "Vikunja";
                     client_id = config.sops.placeholder.vikunja-oidc-client-id_authelia;
-                    client_secret = config.sops.placeholder."haddock/vikunja/oidc_client_secret/authelia";
+                    client_secret = config.sops.placeholder."vikunja/oidc_client_secret/authelia";
                     authorization_policy = "one_factor";
                     redirect_uris = [ "https://${domain}/auth/openid/authelia" ];
                     scopes = [
@@ -94,14 +94,14 @@ in
 
     sops.secrets = {
         vikunja-oidc-client-id_vikunja = {
-            key = "haddock/vikunja/oidc_client_id";
+            key = "vikunja/oidc_client_id";
             owner = "vikunja";
         };
         vikunja-oidc-client-id_authelia = {
-            key = "haddock/vikunja/oidc_client_id";
+            key = "vikunja/oidc_client_id";
             owner = "authelia-haddock";
         };
-        "haddock/vikunja/oidc_client_secret/vikunja".owner = "vikunja";
-        "haddock/vikunja/oidc_client_secret/authelia".owner = "authelia-haddock";
+        "vikunja/oidc_client_secret/vikunja".owner = "vikunja";
+        "vikunja/oidc_client_secret/authelia".owner = "authelia-haddock";
     };
 }

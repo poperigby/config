@@ -48,7 +48,7 @@ in
             {
                 client_name = "Phylum";
                 client_id = user;
-                client_secret = config.sops.placeholder."haddock/phylum/oidc_client_secret/authelia";
+                client_secret = config.sops.placeholder."phylum/oidc_client_secret/authelia";
                 public = false;
                 authorization_policy = "one_factor";
                 consent_mode = "implicit";
@@ -101,7 +101,7 @@ in
                         name = "Authelia";
                         issuer_url = "https://auth.haddock.cc";
                         client_id = user;
-                        client_secret = config.sops.placeholder."haddock/phylum/oidc_client_secret/phylum";
+                        client_secret = config.sops.placeholder."phylum/oidc_client_secret/phylum";
                         allow_unverified_emails = false;
                         auto_create_users = true;
                     };
@@ -109,8 +109,8 @@ in
             };
         };
         secrets = {
-            "haddock/phylum/oidc_client_secret/phylum".owner = user;
-            "haddock/phylum/oidc_client_secret/authelia".owner = "authelia-haddock";
+            "phylum/oidc_client_secret/phylum".owner = user;
+            "phylum/oidc_client_secret/authelia".owner = "authelia-haddock";
         };
     };
 }

@@ -35,7 +35,7 @@ in
             {
                 client_name = "Mealie";
                 client_id = config.sops.placeholder.mealie-oidc-client-id_authelia;
-                client_secret = config.sops.placeholder."haddock/mealie/oidc_client_secret/authelia";
+                client_secret = config.sops.placeholder."mealie/oidc_client_secret/authelia";
                 public = false;
                 authorization_policy = "one_factor";
                 require_pkce = true;
@@ -71,21 +71,21 @@ in
         templates.mealie-secrets = {
             content = ''
                 OIDC_CLIENT_ID=${config.sops.placeholder.mealie-oidc-client-id_mealie}
-                OIDC_CLIENT_SECRET=${config.sops.placeholder."haddock/mealie/oidc_client_secret/mealie"}
+                OIDC_CLIENT_SECRET=${config.sops.placeholder."mealie/oidc_client_secret/mealie"}
             '';
             owner = "mealie";
         };
         secrets = {
             mealie-oidc-client-id_mealie = {
-                key = "haddock/mealie/oidc_client_id";
+                key = "mealie/oidc_client_id";
                 owner = "mealie";
             };
             mealie-oidc-client-id_authelia = {
-                key = "haddock/mealie/oidc_client_id";
+                key = "mealie/oidc_client_id";
                 owner = "authelia-haddock";
             };
-            "haddock/mealie/oidc_client_secret/mealie".owner = "mealie";
-            "haddock/mealie/oidc_client_secret/authelia".owner = "authelia-haddock";
+            "mealie/oidc_client_secret/mealie".owner = "mealie";
+            "mealie/oidc_client_secret/authelia".owner = "authelia-haddock";
         };
     };
 }

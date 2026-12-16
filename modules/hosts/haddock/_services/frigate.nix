@@ -140,14 +140,14 @@ in
     sops = {
         templates.go2rtc-secrets = {
             content = ''
-                REOLINK_USERNAME=${config.sops.placeholder."haddock/frigate/reolink/username"}
-                REOLINK_PASSWORD=${config.sops.placeholder."haddock/frigate/reolink/password"}
+                REOLINK_USERNAME=${config.sops.placeholder."frigate/reolink/username"}
+                REOLINK_PASSWORD=${config.sops.placeholder."frigate/reolink/password"}
             '';
             restartUnits = [ "go2rtc.service" ];
         };
         secrets = {
-            "haddock/frigate/reolink/username" = { };
-            "haddock/frigate/reolink/password" = { };
+            "frigate/reolink/username" = { };
+            "frigate/reolink/password" = { };
         };
     };
 }

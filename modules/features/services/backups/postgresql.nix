@@ -25,7 +25,6 @@
                         ;
 
                     name = "borgbase";
-                    hostName = config.networking.hostName;
                     enabled = if databases == null then config.services.postgresql.enable else databases;
                     restic = lib.getExe config.services.restic.backups.${name}.package;
                     backupEnv = config.systemd.services."restic-backups-${name}".environment;
@@ -68,8 +67,8 @@
                                 RuntimeDirectory = "restic-restore-test-db-${name}";
                                 RuntimeDirectoryMode = "0700";
                                 LoadCredential = [
-                                    "restic-password:${config.sops.secrets."${hostName}/restic/${name}/password".path}"
-                                    "restic-repository:${config.sops.secrets."${hostName}/restic/${name}/url".path}"
+                                    "restic-password:${config.sops.secrets."restic/${name}/password".path}"
+                                    "restic-repository:${config.sops.secrets."restic/${name}/url".path}"
                                 ];
                                 PrivateTmp = true;
                                 ProtectHome = true;

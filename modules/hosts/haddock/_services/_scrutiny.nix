@@ -52,9 +52,9 @@ in
                 '';
             owner = "scrutiny";
         };
-        secrets = {
+        secrets = lib.local.commonSecrets.declare {
             smtp-password_scrutiny = {
-                key = "common/users/cassidy/email/password";
+                key = "users/cassidy/email/password";
                 owner = "scrutiny";
             };
         };

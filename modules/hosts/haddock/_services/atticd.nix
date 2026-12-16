@@ -144,7 +144,7 @@ in
                     in
                     lib.getExe provision;
                 EnvironmentFile = cfg.environmentFile;
-                LoadCredential = "cache-key:${config.sops.secrets."haddock/attic/cache_key".path}";
+                LoadCredential = "cache-key:${config.sops.secrets."attic/cache_key".path}";
                 RuntimeDirectory = "atticd-provision";
                 RuntimeDirectoryMode = "0700";
             };
@@ -160,12 +160,12 @@ in
 
     sops = {
         secrets = {
-            "haddock/attic/jwt_secret" = { };
-            "haddock/attic/cache_key".restartUnits = [ "atticd-provision.service" ];
+            "attic/jwt_secret" = { };
+            "attic/cache_key".restartUnits = [ "atticd-provision.service" ];
         };
         templates."atticd-environment" = {
             content = ''
-                ATTIC_SERVER_TOKEN_HS256_SECRET_BASE64=${config.sops.placeholder."haddock/attic/jwt_secret"}
+                ATTIC_SERVER_TOKEN_HS256_SECRET_BASE64=${config.sops.placeholder."attic/jwt_secret"}
             '';
             restartUnits = [ "atticd.service" ];
         };

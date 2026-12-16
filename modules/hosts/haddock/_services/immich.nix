@@ -20,7 +20,7 @@ in
                 {
                     client_name = "Immich";
                     client_id = config.sops.placeholder.immich-oidc-client-id_authelia;
-                    client_secret = config.sops.placeholder."haddock/immich/oidc_client_secret/authelia";
+                    client_secret = config.sops.placeholder."immich/oidc_client_secret/authelia";
                     public = false;
                     authorization_policy = "one_factor";
                     redirect_uris = [
@@ -65,7 +65,7 @@ in
                       "oauth": {
                         "enabled": true,
                         "clientId": "${config.sops.placeholder.immich-oidc-client-id_immich}",
-                        "clientSecret": "${config.sops.placeholder."haddock/immich/oidc_client_secret/immich"}",
+                        "clientSecret": "${config.sops.placeholder."immich/oidc_client_secret/immich"}",
                         "issuerUrl": "https://auth.haddock.cc/.well-known/openid-configuration",
                         "scope": "openid profile email",
                         "tokenEndpointAuthMethod": "client_secret_post",
@@ -90,15 +90,15 @@ in
         };
         secrets = {
             immich-oidc-client-id_immich = {
-                key = "haddock/immich/oidc_client_id";
+                key = "immich/oidc_client_id";
                 owner = cfg.user;
             };
             immich-oidc-client-id_authelia = {
-                key = "haddock/immich/oidc_client_id";
+                key = "immich/oidc_client_id";
                 owner = "authelia-haddock";
             };
-            "haddock/immich/oidc_client_secret/immich".owner = cfg.user;
-            "haddock/immich/oidc_client_secret/authelia".owner = "authelia-haddock";
+            "immich/oidc_client_secret/immich".owner = cfg.user;
+            "immich/oidc_client_secret/authelia".owner = "authelia-haddock";
         };
     };
 }

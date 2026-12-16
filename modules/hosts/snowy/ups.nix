@@ -1,7 +1,7 @@
 { ... }:
 {
     den.aspects.snowy.nixos =
-        { config, ... }:
+        { config, lib, ... }:
         {
             power.ups = {
                 enable = true;
@@ -9,7 +9,7 @@
                 upsmon.monitor.cyberpower = {
                     system = "cyberpower@haddock";
                     user = "snowy";
-                    passwordFile = config.sops.secrets."common/ups/password".path;
+                    passwordFile = config.sops.secrets."ups/password".path;
                     type = "secondary";
                 };
             };
@@ -23,8 +23,8 @@
                 after = [ "network-online.target" ];
             };
 
-            sops.secrets."common/ups/password" = {
-                restartUnits = [ "upsmon.service" ];
+            sops.secrets = lib.local.commonSecrets.declare {
+                "ups/password".restartUnits = [ "upsmon.service" ];
             };
         };
 }

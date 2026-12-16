@@ -1,4 +1,4 @@
-{ den, ... }:
+{ ... }:
 
 {
     den.aspects.services.provides.cache.nixos =
@@ -12,7 +12,7 @@
             endpoint = "https://cache.haddock.cc";
             cache = "haddock";
             publicKey = "haddock:KOMEs2nk2hrAD2nwiUUVUH5Sad5DY2/FEAcbzVcxBqY=";
-            tokenFile = config.sops.secrets."common/attic/token".path;
+            tokenFile = config.sops.secrets."attic/token".path;
             clientConfig = pkgs.writeTextDir "attic/config.toml" ''
                 default-server = "haddock"
 
@@ -47,13 +47,13 @@
             };
 
             sops = {
-                secrets."common/attic/token" = {
-                    restartUnits = [ "attic-watch-store.service" ];
+                secrets = lib.local.commonSecrets.declare {
+                    "attic/token".restartUnits = [ "attic-watch-store.service" ];
                 };
                 templates."attic-netrc" = {
                     content = ''
                         machine cache.haddock.cc
-                        password ${config.sops.placeholder."common/attic/token"}
+                        password ${config.sops.placeholder."attic/token"}
                     '';
                     mode = "0400";
                     restartUnits = [ "nix-daemon.service" ];

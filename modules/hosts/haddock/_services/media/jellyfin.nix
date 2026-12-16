@@ -28,7 +28,7 @@ in
         jellyfin = {
             enable = true;
             package = pkgs.jellyfin.override { jellyfin-ffmpeg = jellyfinFfmpeg; };
-            apiKey._secret = config.sops.secrets."haddock/jellyfin/api_key".path;
+            apiKey._secret = config.sops.secrets."jellyfin/api_key".path;
             # Caddy runs outside of Nixflix, so Jellyfin has to be told to trust its forwarded client IPs.
             # Without this every client appears as loopback, which collapses the SSO plugin's per-IP rate
             # limits into one shared counter and makes remote clients count as local.
@@ -41,7 +41,7 @@ in
             # if SSO is unavailable. Existing users are left alone while `mutable` is true.
             users.jellyfin-admin = {
                 policy.isAdministrator = true;
-                password._secret = config.sops.secrets."haddock/jellyfin/admin_password".path;
+                password._secret = config.sops.secrets."jellyfin/admin_password".path;
             };
             # Nixflix owns Jellyfin's branding and rewrites it on every rebuild, so the theme and the
             # SSO login button are both declared here and the plugin is told not to manage the button.
@@ -93,7 +93,7 @@ in
                             DisplayName = "Authelia";
                             Authority = authority;
                             ClientId._secret = config.sops.secrets.jellyfin-oidc-client-id_jellyfin.path;
-                            ClientSecretFile = config.sops.secrets."haddock/jellyfin/oidc_client_secret/jellyfin".path;
+                            ClientSecretFile = config.sops.secrets."jellyfin/oidc_client_secret/jellyfin".path;
                             Scopes = "openid profile email groups";
                             RoleClaim = "groups";
                             # Pin Authelia's endpoints up front instead of trusting the first discovery
@@ -142,7 +142,7 @@ in
                 {
                     client_name = "Jellyfin";
                     client_id = config.sops.placeholder.jellyfin-oidc-client-id_authelia;
-                    client_secret = config.sops.placeholder."haddock/jellyfin/oidc_client_secret/authelia";
+                    client_secret = config.sops.placeholder."jellyfin/oidc_client_secret/authelia";
                     public = false;
                     authorization_policy = "one_factor";
                     require_pkce = true;
@@ -192,15 +192,15 @@ in
     ];
 
     sops.secrets = {
-        "haddock/jellyfin/api_key" = { };
-        "haddock/jellyfin/admin_password" = { };
-        jellyfin-oidc-client-id_jellyfin.key = "haddock/jellyfin/oidc_client_id";
+        "jellyfin/api_key" = { };
+        "jellyfin/admin_password" = { };
+        jellyfin-oidc-client-id_jellyfin.key = "jellyfin/oidc_client_id";
         jellyfin-oidc-client-id_authelia = {
-            key = "haddock/jellyfin/oidc_client_id";
+            key = "jellyfin/oidc_client_id";
             owner = "authelia-haddock";
         };
         # Read by the plugin directly, so the secret stays out of its config file
-        "haddock/jellyfin/oidc_client_secret/jellyfin".owner = "jellyfin";
-        "haddock/jellyfin/oidc_client_secret/authelia".owner = "authelia-haddock";
+        "jellyfin/oidc_client_secret/jellyfin".owner = "jellyfin";
+        "jellyfin/oidc_client_secret/authelia".owner = "authelia-haddock";
     };
 }
