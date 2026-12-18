@@ -318,7 +318,6 @@
                                 [
                                     dbeaver-bin
                                     er-patcher
-                                    graphite
                                     imhex
                                     local.kcd-mod-manager
                                     prusa-slicer

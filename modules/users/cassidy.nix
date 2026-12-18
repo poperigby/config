@@ -5,6 +5,7 @@
             den._.primary-user
             (den._.user-shell "fish")
             den.aspects.programs._.atuin
+            den.aspects.programs._.radicle
         ];
 
         user =
