@@ -9,6 +9,9 @@ local config = wezterm.config_builder()
 local settings = {
     font = wezterm.font("JetBrainsMonoNL Nerd Font Mono"),
     font_size = 11.0,
+    -- Home Manager relinks this file on every switch; reloading then makes
+    -- running windows exit. Reload manually with CTRL+SHIFT+R.
+    automatically_reload_config = false,
     enable_tab_bar = true,
     window_background_opacity = 0.9,
     window_close_confirmation = "NeverPrompt",
