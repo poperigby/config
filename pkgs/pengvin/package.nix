@@ -80,16 +80,16 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
     pname = "pengvin";
-    version = "0.2.3-unstable-2026-12-17";
+    version = "0.2.3-unstable-2026-12-18";
 
     # Radicle seeds serve each repository as a plain Git remote.
     src = fetchgit {
         url = "https://oak.radicle.garden/z2K8fticzSEZb5PF9YDFk2GHY3V3b.git";
-        rev = "fb014cdbd878e912c518fbd2b1ab67757ae6feab";
-        hash = "sha256-Izt5kw4PZYSEJrjMy5WfZiKldMUmE2ZqptLmwo/j12s=";
+        rev = "c7c490ece22b22776f49bfceca81fe93369e2142";
+        hash = "sha256-3OpDphA6pxwudfqpj3Bvtm9bvy805FKVGcWHWc2AsJQ=";
     };
 
-    cargoHash = "sha256-8LU41tVPTupDUfyohIQehuHtrhas4rbYU2xwt963I9U=";
+    cargoHash = "sha256-+o2M7TB/5LnsdEuUgS9eqYZvF+tqouEfaQbSL8Gk2Ic=";
 
     cargoBuildFlags = [
         "-p"
