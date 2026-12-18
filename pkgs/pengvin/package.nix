@@ -60,16 +60,18 @@ let
         wayland
     ];
     # VISE reads and writes vise.log, vise.ini, plugins/ and scripts/ under VISE_ROOT_DIR, so the
-    # root is a writable directory beside the title's other data. Profiles, plugins and docs are
-    # refreshed from the store on every version change; scripts/ and vise.ini belong to the user.
+    # root is a writable directory beside the title's other data. Profiles, plugins, docs and the
+    # script library are refreshed from the store on every version change; the rest of scripts/ and
+    # vise.ini belong to the user.
     viseSeed = writeShellScript "pengvin-vise-seed" ''
         set -eu
         src=$1
         root=$2
-        mkdir -p "$root/scripts"
+        mkdir -p "$root/scripts" "$root/mods"
         if [ "$(cat "$root/.store-path" 2>/dev/null)" != "$src" ]; then
-            rm -rf "$root/profiles" "$root/plugins" "$root/sdk" "$root/docs"
+            rm -rf "$root/profiles" "$root/plugins" "$root/sdk" "$root/docs" "$root/scripts/lib"
             cp -r --no-preserve=mode "$src/profiles" "$src/plugins" "$src/sdk" "$src/docs" "$root/"
+            cp -r --no-preserve=mode "$src/scripts/lib" "$root/scripts/"
             ln -sfn "$src/libvise_core.so" "$root/libvise_core.so"
             printf %s "$src" > "$root/.store-path"
         fi
