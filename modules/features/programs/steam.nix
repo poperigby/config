@@ -31,6 +31,10 @@
                 };
 
                 hardware.steam-hardware.enable = true;
+
+                # Per-game opt-in for native Wayland games: set the launch option
+                # `LD_PRELOAD=$WLSTEAMINPUT_LIB %command%`.
+                environment.sessionVariables.WLSTEAMINPUT_LIB = "${pkgs.local.wl-steaminput}/lib/libwlsteaminput.so";
             };
     };
 }
