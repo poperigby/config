@@ -7,12 +7,18 @@
     glibc,
     linuxHeaders,
     writeShellScript,
+    # Names from `mods.nix` to install into the mods folder.
+    enabledMods ? [
+        "kerosene"
+        "overkill-vi"
+        "speedometer"
+        "variable-weather"
+        "vise"
+    ],
     fetchgit,
     inputs,
     makeRustPlatform,
     makeWrapper,
-    util-linux,
-    iproute2,
     copyDesktopItems,
     makeDesktopItem,
     pkg-config,
@@ -59,37 +65,39 @@ let
         vulkan-loader
         wayland
     ];
-    # VISE reads and writes vise.log, vise.ini, plugins/ and scripts/ under VISE_ROOT_DIR, so the
-    # root is a writable directory beside the title's other data. Profiles, plugins, docs and the
-    # script library are refreshed from the store on every version change; the rest of scripts/ and
-    # vise.ini belong to the user.
-    viseSeed = writeShellScript "pengvin-vise-seed" ''
+    # Each mod is linked into the mods folder from the store, which the patched loader accepts. Their
+    # manifests have them switched on; the launcher's switch in `.pengvin/state.toml` overrides that.
+    # A mod's settings and state live in its data folder under `.pengvin/data`, which the launcher
+    # owns. A plain directory left by an earlier copy is replaced by the link.
+    modLink = writeShellScript "pengvin-mod-link" ''
         set -eu
-        src=$1
-        root=$2
-        mkdir -p "$root/scripts" "$root/mods"
-        if [ "$(cat "$root/.store-path" 2>/dev/null)" != "$src" ]; then
-            rm -rf "$root/profiles" "$root/plugins" "$root/sdk" "$root/docs" "$root/scripts/lib"
-            cp -r --no-preserve=mode "$src/profiles" "$src/plugins" "$src/sdk" "$src/docs" "$root/"
-            cp -r --no-preserve=mode "$src/scripts/lib" "$root/scripts/"
-            ln -sfn "$src/libvise_core.so" "$root/libvise_core.so"
-            printf %s "$src" > "$root/.store-path"
-        fi
-        [ -e "$root/vise.ini" ] || cp --no-preserve=mode "$src/vise.ini" "$root/vise.ini"
+        name=$1
+        src=$2
+        root=$3
+        mkdir -p "$root"
+        if [ -d "$root/$name" ] && [ ! -L "$root/$name" ]; then rm -rf "$root/$name"; fi
+        ln -sfn "$src" "$root/$name"
     '';
+    modsDir = ''"''${XDG_DATA_HOME:-$HOME/.local/share}/PengVIn/mods"'';
+    modSet = callPackage ./mods.nix { rustToolchain = toolchain; };
+    linkMod =
+        name: "--run ${lib.escapeShellArg "${modLink} ${name} ${modSet.${name}}/share/${name} ${modsDir}"}";
 in
 rustPlatform.buildRustPackage (finalAttrs: {
     pname = "pengvin";
-    version = "0.2.3-unstable-2026-12-18";
+    version = "0.2.3-unstable-2026-12-19";
 
     # Radicle seeds serve each repository as a plain Git remote.
     src = fetchgit {
         url = "https://oak.radicle.garden/z2K8fticzSEZb5PF9YDFk2GHY3V3b.git";
-        rev = "c7c490ece22b22776f49bfceca81fe93369e2142";
-        hash = "sha256-3OpDphA6pxwudfqpj3Bvtm9bvy805FKVGcWHWc2AsJQ=";
+        rev = "e67b305b0fef25571b0fa0ab3af8ac45af1d6c05";
+        hash = "sha256-Je1+FCNZGkFfMYLA5Y0BeApVoslQpjomETPyOSi6J2U=";
     };
 
-    cargoHash = "sha256-+o2M7TB/5LnsdEuUgS9eqYZvF+tqouEfaQbSL8Gk2Ic=";
+    cargoHash = "sha256-uU9wlzT6JLx2zUFDa2qLsKGbfPjZNtteXT/UVSKDu9Q=";
+
+    # Accepts mods-folder symlinks that point into the Nix store.
+    patches = [ ./store-symlinked-mods.patch ];
 
     cargoBuildFlags = [
         "-p"
@@ -115,7 +123,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
             --replace-fail 'self.radv().join("share/vulkan/icd.d/radeon_icd.x86_64.json")' \
             'PathBuf::from("${finalAttrs.passthru.mesa}/share/vulkan/icd.d/radeon_icd.x86_64.json")' \
             --replace-fail 'self.deps.join("fsr4")' \
-            'PathBuf::from("${finalAttrs.passthru.fsr}")'
+            'PathBuf::from("${finalAttrs.passthru.fsr}")' \
+            --replace-fail 'self.deps.join("apex-nr/V.B20")' \
+            'PathBuf::from("${finalAttrs.passthru.apex-nr}")'
     '';
 
     desktopItems = [
@@ -139,40 +149,16 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
     postFixup = ''
         wrapProgram $out/bin/pengvin \
-            --run 'export VISE_ROOT_DIR="''${XDG_DATA_HOME:-$HOME/.local/share}/PengVIn/vise"' \
-            --run '${viseSeed} ${finalAttrs.passthru.vise}/share/vise "$VISE_ROOT_DIR"' \
-            --unset WAYLAND_DISPLAY \
+            ${lib.concatMapStringsSep " \\\n" linkMod enabledMods} \
             --unset WAYLAND_SOCKET \
-            --prefix LD_PRELOAD : ${finalAttrs.passthru.vise}/share/vise/libvise_core.so \
             --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs}
-
-        # PengVIn opens a native Wayland window whenever WAYLAND_DISPLAY is set. Steam follows window
-        # focus through XWayland only, so it never activates the shortcut's controller layout for a
-        # Wayland window. Unsetting the variable makes PengVIn use its X11 backend instead.
-
-        # VISE's preload starts a thread from its constructor, and PengVIn's own
-        # unshare(CLONE_NEWUSER) needs a single-threaded process. PengVIn skips it when it already
-        # runs in a loopback-only network namespace, so the whole process tree enters one first, with
-        # lo brought up as the namespace root and the original uid mapped back afterwards.
-        mv $out/bin/pengvin $out/bin/.pengvin-env
-        cat > $out/bin/pengvin <<'EOF'
-        #!@shell@
-        exec @unshare@ --map-root-user --net -- @shell@ -c \
-            '@ip@ link set lo up && exec @unshare@ --map-user="$0" --map-group="$1" -- "''${@:2}"' \
-            "$(id -u)" "$(id -g)" @env@ "$@"
-        EOF
-        substituteInPlace $out/bin/pengvin \
-            --replace-fail @shell@ ${stdenv.shell} \
-            --replace-fail @unshare@ ${util-linux}/bin/unshare \
-            --replace-fail @ip@ ${iproute2}/bin/ip \
-            --replace-fail @env@ $out/bin/.pengvin-env
-        chmod +x $out/bin/pengvin
     '';
 
     passthru = {
         mesa = callPackage ./mesa.nix { patch = "${finalAttrs.src}/patches/mesa.patch"; };
         fsr = callPackage ./fsr.nix { };
-        vise = callPackage ./vise.nix { };
+        apex-nr = callPackage ./apex-nr.nix { };
+        mods = modSet;
 
         # Release code generation plus the probes `run --profiling` records from, and the kernel helper
         # that `profiling install` copies into place.

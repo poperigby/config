@@ -1,0 +1,29 @@
+diff --git i/crates/pengvin-runtime/src/mods/packages.rs w/crates/pengvin-runtime/src/mods/packages.rs
+index e5b32df..b067c77 100644
+--- i/crates/pengvin-runtime/src/mods/packages.rs
++++ w/crates/pengvin-runtime/src/mods/packages.rs
+@@ -243,6 +243,7 @@ fn scan(root: &Path, entries: &[fs::DirEntry], state: &StateFile) -> PackagePlan
+                 continue;
+             }
+         };
++        let kind = store_package_kind(&path, kind);
+         let Some(id) = name.to_str() else {
+             tracing::warn!(path = %path.display(), "mods: skipping non-UTF-8 entry");
+             continue;
+@@ -539,6 +540,16 @@ fn read_manifest(path: &Path) -> std::io::Result<String> {
+     Ok(raw)
+ }
+ 
++/// Packages that Nix keeps in the store are linked into the mods folder. A symlink to a directory
++/// under `/nix/store` is read as the directory it points to; every other symlink stays rejected.
++fn store_package_kind(path: &Path, kind: fs::FileType) -> fs::FileType {
++    if !kind.is_symlink() { return kind; }
++    match (fs::canonicalize(path), fs::metadata(path)) {
++        (Ok(target), Ok(meta)) if meta.is_dir() && target.starts_with("/nix/store") => meta.file_type(),
++        _ => kind,
++    }
++}
++
+ fn discover_entry(root: &Path, path: &Path, kind: fs::FileType, id: &str, state: &StateFile) -> Option<DiscoveredMod> {
+     let loose = || path.file_stem()?.to_str();
+     let so = path.extension() == Some(OsStr::new("so"));

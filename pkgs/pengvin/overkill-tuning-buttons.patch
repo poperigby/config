@@ -1,0 +1,72 @@
+diff -ruN a/port/overkill_core.hpp b/port/overkill_core.hpp
+--- a/port/overkill_core.hpp	2026-12-19 22:08:29.298389999 -0800
++++ b/port/overkill_core.hpp	2026-12-19 22:08:33.348380274 -0800
+@@ -3169,6 +3169,18 @@
+ inline void kerosene_attach(const KeroseneApiV1* api) { kero::attach(api); }
+ #endif
+ 
++// Load a built-in weapon tuning (Rockstar Weapons when `scaled`, else Realistic Weapons) and save it to overkill.ini,
++// for a host whose own menu has no tuning pages. False while Overkill is not running.
++inline bool load_tuning(bool scaled)
++{
++    if (!g_started) return false;
++    const ConfigText before = config_text();
++    apply_style(scaled);
++    save_changed(before);
++    if (g_cfg.log) logf(VISE_LOG_INFO, "overkill: loaded the %s tuning", scaled ? "Rockstar Weapons" : "Realistic Weapons");
++    return true;
++}
++
+ // For a host that bundles Overkill and owns the engine's minimum slowed step: true while the kill cam runs,
+ // when that minimum should be made tiny so the slowed world moves every frame.
+ inline bool kill_cam_running() { return g_started && !g_deferring && slowmo::active; }
+diff -ruN a/port/overkill_linux.hpp b/port/overkill_linux.hpp
+--- a/port/overkill_linux.hpp	2026-12-19 22:08:29.301389992 -0800
++++ b/port/overkill_linux.hpp	2026-12-19 22:08:31.320385144 -0800
+@@ -42,7 +42,9 @@
+         uint32_t (*register_float)(uintptr_t ctx, Text key, Text label, Text desc, double def,
+                                    double min, double max, double step,
+                                    void (*on_change)(uintptr_t, uint32_t, double), uintptr_t user);
+-        uintptr_t register_choice, register_button;
++        uintptr_t register_choice;
++        uint32_t (*register_button)(uintptr_t ctx, Text key, Text label, Text desc,
++                                    void (*on_press)(uintptr_t, uint32_t), uintptr_t user);
+         bool (*get_bool)(uintptr_t ctx, uint32_t id);
+         bool (*set_bool)(uintptr_t ctx, uint32_t id, bool val);
+         int64_t (*get_int)(uintptr_t ctx, uint32_t id);
+diff -ruN a/port/overkill_pengvin.cpp b/port/overkill_pengvin.cpp
+--- a/port/overkill_pengvin.cpp	2026-12-19 22:08:29.304389985 -0800
++++ b/port/overkill_pengvin.cpp	2026-12-19 22:08:39.463365588 -0800
+@@ -106,6 +106,17 @@
+     }
+ }
+ 
++// The tuning pages of Overkill's own menus are not available here: these two buttons load the built-in tunings.
++void on_tuning_button(uintptr_t user, uint32_t)
++{
++    const bool scaled = user != 0;
++    constexpr std::string_view rockstar = "Rockstar Weapons tuning loaded";
++    constexpr std::string_view realistic = "Realistic Weapons tuning loaded";
++    constexpr std::string_view waiting = "Overkill is not running yet";
++    const std::string_view text = !overkill::load_tuning(scaled) ? waiting : scaled ? rockstar : realistic;
++    pv::host->toast(pv::host->ctx, {text.data(), text.size()}, 3000);
++}
++
+ void apply_host_config()
+ {
+     if (!pv::host || !pv::host->config.get_bool || !pv::host->config.get_float) return;
+@@ -154,6 +165,14 @@
+     g_cfg_ids.bleed_out_seconds = reg_f("bleed_out_seconds", "Bleed-out duration (s)", "Seconds a maimed ped takes to bleed out.", ini_float("BleedOutSeconds", 15.0, 2.0, 120.0), 2.0, 120.0, 1.0, 1);
+     g_cfg_ids.killcam_range = reg_f("killcam_range", "Kill Cam range (m)", "Maximum distance for driving, explosion, and bleed-out kill cams.", ini_float("KillCamRange", 60.0, 10.0, 200.0), 10.0, 200.0, 5.0, 2);
+     g_cfg_ids.kill_slowmo_speed = reg_f("kill_slowmo_speed", "Kill Cam slow-mo speed", "Time scale during kill cam slow motion.", ini_float("KillSlowMoSpeed", 0.15, 0.05, 1.0), 0.05, 1.0, 0.05, 3);
++    if (host->config.register_button) {
++        host->config.register_button(ctx, tv("tuning_realistic"), tv("Load Realistic Weapons tuning"),
++                                     tv("Most pistols and rifles never take a limb off, shotguns only up close, heavy rifles and explosives do. Replaces the weapon and type settings in overkill.ini."),
++                                     on_tuning_button, 0);
++        host->config.register_button(ctx, tv("tuning_rockstar"), tv("Load Rockstar Weapons tuning (default)"),
++                                     tv("Every gun can cut given a heavy enough hit, ranked by the game's own weapon damage. Replaces the weapon and type settings in overkill.ini."),
++                                     on_tuning_button, 1);
++    }
+     g_cfg_ids.logging = reg_b("logging", "Verbose logging", "Log cuts, kill cams, and bleed-outs to the mod log.", ini_bool("Logging", false), 9);
+ }
+ 
