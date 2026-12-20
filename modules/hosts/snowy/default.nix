@@ -50,7 +50,6 @@
             hardware._.printing
 
             # Services
-            services._.cache
             services._.earlyoom
             services._.geolocation
             services._.smartd

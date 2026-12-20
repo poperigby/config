@@ -23,7 +23,10 @@
             programs._.starship
             programs._.television
             programs._.yazi
+
             security._.run0
+
+            services._.cache
         ];
 
         homeManager =
