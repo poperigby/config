@@ -105,6 +105,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     ];
     doCheck = false;
 
+    # The source's `.cargo/config.toml` builds for `target-cpu=native`, which ties the binary to the
+    # CPU of whichever machine built it. This matches the upstream release's baseline.
+    env.RUSTFLAGS = "-C target-cpu=x86-64-v3";
+
     nativeBuildInputs = [
         copyDesktopItems
         makeWrapper
@@ -170,11 +174,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
             buildInputs = old.buildInputs ++ [ libbpf ];
             # The wrapped clang adds flags that the probes' -Werror build rejects, so the unwrapped one
             # gets its headers explicitly.
-            env.C_INCLUDE_PATH = lib.makeSearchPath "include" [
-                libbpf
-                glibc.dev
-                linuxHeaders
-            ];
+            env = old.env // {
+                C_INCLUDE_PATH = lib.makeSearchPath "include" [
+                    libbpf
+                    glibc.dev
+                    linuxHeaders
+                ];
+            };
             # Hardening flags are not valid for the bpf target.
             hardeningDisable = [ "all" ];
             cargoBuildFlags = old.cargoBuildFlags ++ [
