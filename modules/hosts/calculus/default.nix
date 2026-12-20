@@ -28,8 +28,9 @@
 
             # Gaming
             programs._.mangohud
-            services._.ludusavi
+            programs._.pengvin
             services._.joystickwake
+            services._.ludusavi
         ];
 
         nixos = {
