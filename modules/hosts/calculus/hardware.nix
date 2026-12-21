@@ -28,7 +28,10 @@
             ];
         };
 
-        hardware.enableRedistributableFirmware = true;
+        hardware = {
+            facter.reportPath = ./facter.json;
+            enableRedistributableFirmware = true;
+        };
 
         # Keep microcode updated
         services.ucodenix = {

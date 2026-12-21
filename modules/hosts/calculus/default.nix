@@ -34,6 +34,8 @@
         ];
 
         nixos = {
+            # Records decoded CPU, memory and PCIe hardware errors
+            hardware.rasdaemon.enable = true;
             services.openssh.enable = true;
             time.timeZone = "America/Los_Angeles";
             networking.networkmanager.enable = true;
