@@ -18,8 +18,8 @@ let
     # One checkout of the community catalogue serves every mod, so bumping it is a single edit.
     src = fetchgit {
         url = "https://git.gtahub.st/pengvin-community/pengvin-community-mods.git";
-        rev = "9fc127a46835c16fa93ab171a62799c9c949a87a";
-        hash = "sha256-2ioldq6+kKYCOsRQVb0fJvJeu8OwYgJMUISDdeUbHOc=";
+        rev = "f3ec0e14786e1981fb9481d2fe420dad84fb577f";
+        hash = "sha256-R5poborQJMId9+K6OVxxpKXahCJrQ624jeCIob2QWDU=";
     };
 
     catalog = lib.importJSON "${src}/catalog.json";

@@ -1,88 +1,11 @@
---- a/vise/src/lib.rs	2026-12-19 20:06:26.449395196 -0800
-+++ b/vise/src/lib.rs	2026-12-19 20:08:45.198290620 -0800
-@@ -4,12 +4,14 @@
- //! child native `.so` mods (plugins, Luau script directories, and VFS overlays) via `vise-bridge`
- //! over PengVIn's cross-mod event bus.
- 
--use std::collections::HashSet;
-+use std::collections::{HashMap, HashSet};
-+use std::ffi::OsString;
- use std::ffi::CString;
- use std::fs;
- use std::panic::{AssertUnwindSafe, catch_unwind};
- use std::path::{Path, PathBuf};
- use std::sync::Mutex;
-+use std::time::SystemTime;
- 
- use pengvin_mod::actions::{ActionId, KeyChord};
- use pengvin_mod::events::EVENT_EXCLUDE_SELF;
-@@ -50,6 +52,8 @@
- struct ViseMod {
-     host: Host,
-     scripts_stage: PathBuf,
-+    user_scripts: PathBuf,
-+    user_mirror: Mutex<HashMap<OsString, SystemTime>>,
-     synced_dirs: Mutex<HashSet<PathBuf>>,
-     subs: Mutex<Vec<u64>>,
-     vfs_handles: Mutex<Vec<u64>>,
-@@ -79,6 +83,53 @@
-         }
-     }
- 
-+    /// Mirrors the `.luau` files of the user scripts folder into the staging folder. Files are
-+    /// followed through symlinks and recopied when their modification time changes, so the Luau
-+    /// directory watcher hot-reloads edits made outside the staging folder.
-+    fn sync_user_scripts(&self) {
-+        let Ok(entries) = fs::read_dir(&self.user_scripts) else {
-+            return;
-+        };
-+        let mut mirror = self.user_mirror.lock().unwrap_or_else(|e| e.into_inner());
-+        let mut seen = HashSet::new();
-+        for entry in entries.flatten() {
-+            let path = entry.path();
-+            if path.extension().is_none_or(|ext| ext != "luau") {
-+                continue;
-+            }
-+            let Ok(meta) = fs::metadata(&path) else {
-+                continue;
-+            };
-+            let Ok(modified) = meta.modified() else {
-+                continue;
-+            };
-+            let name = entry.file_name();
-+            seen.insert(name.clone());
-+            if mirror.get(&name) == Some(&modified) {
-+                continue;
-+            }
-+            let staged = self.scripts_stage.join(&name);
-+            // Staged copies of read-only sources are read-only themselves.
-+            let _ = fs::remove_file(&staged);
-+            match fs::copy(&path, &staged) {
-+                Ok(_) => {
-+                    mirror.insert(name, modified);
-+                }
-+                Err(err) => self.host.log(
-+                    LogLevel::Warn,
-+                    &format!("vise: failed staging user script {}: {err}", path.display()),
-+                ),
-+            }
-+        }
-+        mirror.retain(|name, _| {
-+            let keep = seen.contains(name);
-+            if !keep {
-+                let _ = fs::remove_file(self.scripts_stage.join(name));
-+            }
-+            keep
-+        });
-+    }
-+
-     fn register_vfs_dir(&self, src: &Path) {
-         if !src.is_dir() {
-             return;
-@@ -260,6 +311,14 @@
-             let _ = copy_dir_regular(&mod_scripts, &scripts_stage);
-         }
- 
+diff --git i/vise/src/lib.rs w/vise/src/lib.rs
+index 5331d0f..b01fe59 100644
+--- i/vise/src/lib.rs
++++ w/vise/src/lib.rs
+@@ -282,6 +282,14 @@ impl NativeMod for ViseMod {
+             }),
+         );
+         scripts.add_dir(&PathBuf::from(host.mod_dir()).join("scripts"));
 +        // `PengVIn/scripts`, beside the mods folder: the data folder is `PengVIn/mods/.pengvin/data/vise`.
 +        let data_dir = PathBuf::from(host.data_dir());
 +        let user_scripts = data_dir
@@ -90,26 +13,27 @@
 +            .nth(4)
 +            .map_or_else(|| data_dir.join("user-scripts"), |root| root.join("scripts"));
 +        let _ = fs::create_dir_all(&user_scripts);
-+
++        scripts.add_dir(&user_scripts);
+ 
          let c_scripts = CString::new(scripts_stage.to_string_lossy().as_ref())
              .map_err(|e| format!("invalid scripts path: {e}"))?;
-         let ok = unsafe { pengvin_vise_init(host.raw(), c_scripts.as_ptr()) };
-@@ -270,6 +329,8 @@
-         Ok(Self {
-             host,
-             scripts_stage,
-+            user_scripts,
-+            user_mirror: Mutex::new(HashMap::new()),
-             synced_dirs: Mutex::new(HashSet::new()),
-             subs: Mutex::new(Vec::new()),
-             vfs_handles: Mutex::new(Vec::new()),
-@@ -306,6 +367,9 @@
-     }
- 
-     fn tick(&self, frame: u32, dt: f64, _player_ready: bool) {
-+        if frame % 30 == 0 {
-+            self.sync_user_scripts();
+diff --git i/vise/src/script_sync.rs w/vise/src/script_sync.rs
+index b874a94..8ac3b56 100644
+--- i/vise/src/script_sync.rs
++++ w/vise/src/script_sync.rs
+@@ -118,7 +118,14 @@ fn scan(root: &Path, dir: &Path, found: &mut HashMap<PathBuf, Source>) -> io::Re
+         if rel == Path::new(SAVED_DATA) {
+             continue;
+         }
+-        let meta = fs::symlink_metadata(&path)?;
++        let mut meta = fs::symlink_metadata(&path)?;
++        // Linked files are followed. Linked folders are not, so a link cannot make the scan loop.
++        if meta.is_symlink() {
++            match fs::metadata(&path) {
++                Ok(target) if target.is_file() => meta = target,
++                _ => continue,
++            }
 +        }
-         unsafe { pengvin_vise_tick(frame, dt) };
-     }
- 
+         if meta.is_dir() {
+             scan(root, &path, found)?;
+         } else if meta.is_file() {

@@ -1,0 +1,5 @@
+name = "Gyro Steering"
+version = "0.1.0"
+description = "Tilt a Steam Controller like a wheel to steer while in a vehicle."
+library = "libgyro_steering.so"
+enabled = true

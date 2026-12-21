@@ -7,11 +7,11 @@
     glibc,
     linuxHeaders,
     writeShellScript,
-    # Names from `mods.nix` to install into the mods folder.
+    # Names from `mods.nix`, or of this package's own mods, to install into the mods folder.
     enabledMods ? [
+        "gyro-steering"
         "kerosene"
         "overkill-vi"
-        "speedometer"
         "variable-weather"
         "vise"
     ],
@@ -51,6 +51,12 @@ let
         rustc = toolchain;
     };
 
+    src = fetchgit {
+        url = "https://oak.radicle.garden/z2K8fticzSEZb5PF9YDFk2GHY3V3b.git";
+        rev = "2aba0df3a036603e61fdfbdd8408781f5c2bd4c9";
+        hash = "sha256-Moirf8AmmBdxnlpvQHBgMyB40cGCfTf3RJlRY2tJ9PI=";
+    };
+
     runtimeLibs = [
         alsa-lib
         dbus
@@ -79,22 +85,19 @@ let
         ln -sfn "$src" "$root/$name"
     '';
     modsDir = ''"''${XDG_DATA_HOME:-$HOME/.local/share}/PengVIn/mods"'';
-    modSet = callPackage ./mods.nix { rustToolchain = toolchain; };
+    modSet = callPackage ./mods.nix { rustToolchain = toolchain; } // {
+        gyro-steering = callPackage ./gyro-steering/package.nix { pengvinSrc = src; };
+    };
     linkMod =
         name: "--run ${lib.escapeShellArg "${modLink} ${name} ${modSet.${name}}/share/${name} ${modsDir}"}";
 in
 rustPlatform.buildRustPackage (finalAttrs: {
     pname = "pengvin";
-    version = "0.2.3-unstable-2026-12-19";
+    version = "0.3.0-unstable-2026-12-21";
 
-    # Radicle seeds serve each repository as a plain Git remote.
-    src = fetchgit {
-        url = "https://oak.radicle.garden/z2K8fticzSEZb5PF9YDFk2GHY3V3b.git";
-        rev = "e67b305b0fef25571b0fa0ab3af8ac45af1d6c05";
-        hash = "sha256-Je1+FCNZGkFfMYLA5Y0BeApVoslQpjomETPyOSi6J2U=";
-    };
+    inherit src;
 
-    cargoHash = "sha256-uU9wlzT6JLx2zUFDa2qLsKGbfPjZNtteXT/UVSKDu9Q=";
+    cargoHash = "sha256-VRIjp1DMWx2nr+8UZUwzB1Y/9OSnXObQlcasqTIHs+A=";
 
     # Accepts mods-folder symlinks that point into the Nix store.
     patches = [ ./store-symlinked-mods.patch ];
