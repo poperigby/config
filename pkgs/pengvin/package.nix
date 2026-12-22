@@ -10,8 +10,9 @@
     symlinkJoin,
     # Names from `mods.nix` to install into the mods folder.
     enabledMods ? [
+        "brutal-overkill"
+        "gunecho"
         "kerosene"
-        "overkill-vi"
         "variable-weather"
         "vise"
     ],

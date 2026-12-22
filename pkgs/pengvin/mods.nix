@@ -1,5 +1,6 @@
 {
     lib,
+    fetchFromGitHub,
     fetchgit,
     freetype,
     libjpeg,
@@ -18,18 +19,18 @@ let
     # One checkout of the community catalogue serves every mod, so bumping it is a single edit.
     src = fetchgit {
         url = "https://git.gtahub.st/pengvin-community/pengvin-community-mods.git";
-        rev = "f3ec0e14786e1981fb9481d2fe420dad84fb577f";
-        hash = "sha256-R5poborQJMId9+K6OVxxpKXahCJrQ624jeCIob2QWDU=";
+        rev = "0ec2f1408470583cbfa1bf9987db4c851b072174";
+        hash = "sha256-dlenlDTUD8/bgfYbFdEuY/kQG8QFedNhSbyULm8mvfI=";
     };
 
     catalog = lib.importJSON "${src}/catalog.json";
 
-    # A mods-folder package for a catalogue entry: the manifest, the library it names, and the
+    # A mods-folder package for a catalogue entry built from `src`: the manifest, the library it names, and the
     # files beside them that the catalogue's own `build.sh` stages (everything but sources and build
     # files). Workspace members build from the repository root, standalone crates from their own
     # directory.
     mkMod =
-        entry:
+        src: entry:
         let
             modDir = if entry.workspace then entry.path else ".";
         in
@@ -78,19 +79,21 @@ let
                 platforms = [ "x86_64-linux" ];
             };
         };
+
+    # The mods folder holds read-only store links, so settings live in the mod's data folder.
+    relocateIni = old: {
+        postPatch = (old.postPatch or "") + ''
+            substituteInPlace port/overkill_pengvin.cpp \
+                --replace-fail 'std::string(host->mod_dir.data, host->mod_dir.len) + "/overkill.ini"' \
+                'std::string(host->data_dir.data, host->data_dir.len) + "/overkill.ini"'
+        '';
+    };
+
     # Mods that need more than the common inputs. A mod that links further system libraries, such as
     # ytmusic-radio, takes an entry here to build.
     overrides = {
-        # The mods folder holds read-only store links, so settings live in the mod's data folder.
-        # The Linux build's menu has no weapon tuning, so the patch adds buttons that load the built-in tunings.
-        overkill-vi = old: {
-            patches = (old.patches or [ ]) ++ [ ./overkill-tuning-buttons.patch ];
-            postPatch = (old.postPatch or "") + ''
-                substituteInPlace port/overkill_pengvin.cpp \
-                    --replace-fail 'std::string(host->mod_dir.data, host->mod_dir.len) + "/overkill.ini"' \
-                    'std::string(host->data_dir.data, host->data_dir.len) + "/overkill.ini"'
-            '';
-        };
+        overkill-vi = relocateIni;
+        brutal-overkill = relocateIni;
         # VISE rebuilds its staging folder on every launch. This mirrors `PengVIn/scripts`
         # into it while the game runs, so scripts kept outside the store hot-reload.
         vise = old: {
@@ -109,16 +112,42 @@ let
             env.CPLUS_INCLUDE_PATH = "${lib.getDev freetype}/include/freetype2";
         };
     };
-in
-# Entries without a path are distributed prebuilt only.
-lib.listToAttrs (
-    map (
-        entry:
+
+    # The catalogue's linked mods live in their authors' repositories at the commit it pins, and each
+    # needs its own fetch.
+    linked = {
+        brutal-overkill = {
+            src = fetchFromGitHub {
+                owner = "gw1337x";
+                repo = "pengvin-brutal-overkill";
+                rev = "28abc0652120c922ee85d0881b9e7bfb81af4959";
+                hash = "sha256-hhGoChWzBWjcUGzjPTPhEc7B0Ey+OX1cwEMd/s9/UCI=";
+            };
+            path = ".";
+        };
+    };
+
+    build =
+        src: entry:
         let
-            mod = mkMod entry;
+            mod = mkMod src entry;
         in
         lib.nameValuePair entry.id (
             if overrides ? ${entry.id} then mod.overrideAttrs overrides.${entry.id} else mod
+        );
+in
+# Entries without a path are distributed prebuilt only.
+lib.listToAttrs (
+    map (build src) (lib.filter (e: e ? path) catalog.mods)
+    ++ map (
+        entry:
+        build linked.${entry.id}.src (
+            entry
+            // {
+                inherit (linked.${entry.id}) path;
+                workspace = false;
+                description = entry.summary;
+            }
         )
-    ) (lib.filter (e: e ? path) catalog.mods)
+    ) (lib.filter (e: linked ? ${e.id}) catalog.linked)
 )
