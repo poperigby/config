@@ -85,8 +85,25 @@ let
         if [ -d "$root/$name" ] && [ ! -L "$root/$name" ]; then rm -rf "$root/$name"; fi
         ln -sfn "$src" "$root/$name"
     '';
+    # Drops store links for mods that are no longer enabled; anything else in the folder is the user's.
+    modPrune = writeShellScript "pengvin-mod-prune" ''
+        set -eu
+        root=$1
+        shift
+        [ -d "$root" ] || exit 0
+        for entry in "$root"/*; do
+            [ -L "$entry" ] || continue
+            case "$(readlink "$entry")" in /nix/store/*) ;; *) continue ;; esac
+            keep=
+            for name in "$@"; do
+                [ "$name" = "$(basename "$entry")" ] && keep=1
+            done
+            [ -n "$keep" ] || rm "$entry"
+        done
+    '';
     modsDir = ''"''${XDG_DATA_HOME:-$HOME/.local/share}/PengVIn/mods"'';
     modSet = callPackage ./mods.nix { rustToolchain = toolchain; };
+    pruneMods = "--run ${lib.escapeShellArg "${modPrune} ${modsDir} ${lib.escapeShellArgs enabledMods}"}";
     linkMod =
         name: "--run ${lib.escapeShellArg "${modLink} ${name} ${modSet.${name}}/share/${name} ${modsDir}"}";
 
@@ -203,6 +220,7 @@ let
             postBuild = ''
                 rm $out/bin/pengvin
                 makeWrapper ${loader}/bin/pengvin $out/bin/pengvin \
+                    ${pruneMods} \
                     ${lib.concatMapStringsSep " \\\n" linkMod enabledMods} \
                     --unset WAYLAND_SOCKET \
                     --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs}

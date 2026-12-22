@@ -5,6 +5,34 @@
             wallpaper ? null,
         }:
         {
+            nixos =
+                { lib, pkgs, ... }:
+                let
+                    wallpaperFile = pkgs.writeText "noctalia-wallpapers.json" (builtins.toJSON wallpaper);
+                    # Noctalia keys per-monitor wallpapers by connector, which can change between
+                    # boots. Resolve niri output names to connectors into a generated config file.
+                    resolveWallpapers = pkgs.writeShellApplication {
+                        name = "noctalia-resolve-wallpapers";
+                        runtimeInputs = [
+                            pkgs.jq
+                            pkgs.niri
+                        ];
+                        text = ''
+                            dir=''${XDG_CONFIG_HOME:-$HOME/.config}/noctalia
+                            mkdir -p "$dir"
+                            niri msg --json outputs \
+                                | jq -r --slurpfile paths ${wallpaperFile} '
+                                    to_entries[]
+                                    | select($paths[0][.value.make + " " + .value.model + " " + .value.serial])
+                                    | "[wallpaper.monitors.\(.key | @json)]\npath = \($paths[0][.value.make + " " + .value.model + " " + .value.serial] | @json)\n"
+                                ' > "$dir/wallpapers.toml"
+                        '';
+                    };
+                in
+                lib.mkIf (builtins.isAttrs wallpaper) {
+                    systemd.user.services.noctalia.serviceConfig.ExecStartPre = lib.getExe resolveWallpapers;
+                };
+
             homeManager =
                 {
                     config,
@@ -14,6 +42,12 @@
                 }:
                 let
                     inherit (lib) getExe;
+
+                    # A single path covers every output. A set maps niri output names ("Make Model Serial",
+                    # as in `niri msg outputs`) to paths. Connectors are resolved at service start; outputs
+                    # the set does not name keep noctalia's bundled wallpaper.
+                    perMonitor = lib.isAttrs wallpaper;
+                    lastWallpaper = if perMonitor then lib.head (lib.attrValues wallpaper) else wallpaper;
 
                     niri = getExe pkgs.niri;
                     noctalia = getExe config.programs.noctalia.package;
@@ -203,8 +237,10 @@
                                 community_palette = "Gruvbox Material Hard";
                                 source = "community";
                             };
-                            wallpaper.default.path = wallpaper;
-                            wallpaper.last.path = wallpaper;
+                            wallpaper = {
+                                default = lib.optionalAttrs (!perMonitor) { path = wallpaper; };
+                                last.path = lastWallpaper;
+                            };
                             hooks = {
                                 session_locked = "sleep 60; ${niri} msg action power-off-monitors";
                             };

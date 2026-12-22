@@ -17,7 +17,10 @@
 
             # Desktop
             (desktops._.niri {
-                wallpaper = ./wallpaper.jpg;
+                wallpaper = {
+                    "GIGA-BYTE TECHNOLOGY CO., LTD. M27Q 21070B005868" = ./wallpaper/left.png;
+                    "Dell Inc. AW2726DM 13G77H4" = ./wallpaper/right.png;
+                };
             })
 
             # System
