@@ -9,7 +9,7 @@
             programs.nixcord = {
                 enable = true;
                 vesktop.enable = true;
-                discord.enable = false;
+                discord.electron.enable = false;
                 config.plugins = {
                     alwaysTrust.enable = true;
                     anonymiseFileNames.enable = true;
