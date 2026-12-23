@@ -34,7 +34,7 @@
             # Keep microcode updated
             services.ucodenix = {
                 enable = true;
-                cpuModelId = "00A60F12";
+                cpuModelId = config.hardware.facter.reportPath;
             };
 
         };
