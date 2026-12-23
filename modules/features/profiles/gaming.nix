@@ -6,7 +6,6 @@
             programs._.mangohud
             programs._.steam
             programs._.wolvenkit
-            services._.joystickwake
         ];
 
         homeManager =

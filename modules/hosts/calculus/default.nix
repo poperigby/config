@@ -29,7 +29,6 @@
             # Gaming
             programs._.mangohud
             programs._.pengvin
-            services._.joystickwake
             services._.ludusavi
         ];
 
